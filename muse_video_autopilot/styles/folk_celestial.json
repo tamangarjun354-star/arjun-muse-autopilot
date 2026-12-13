@@ -1,12 +1,14 @@
 {
   "name": "folk_celestial",
   "label": "Folk celestial (Path of Inspiration)",
-  "description": "Slow spiritual story videos like PATH OF INSPIRATION: one AI folk-art picture (gouache and linocut, black starry sky, cream, gold and red) every ~32 s that always zooms in while its focus drifts, a 0.3 s crossfade, falling dust specks, a strong vignette and grain, and one heavy white sentence per caption line with a black halo. No stock footage, no cards. Made by scripts/slowstory.py, not render.py.",
+  "description": "Slow spiritual story videos like PATH OF INSPIRATION: one AI folk-art picture (gouache and linocut, black starry sky, cream, gold and red) every 5-8 s (cut at sentence ends) that always zooms in while its focus drifts, a 0.3 s crossfade, falling dust specks, a strong vignette and grain, and one heavy white sentence per caption line with a black halo. No stock footage, no cards. Made by scripts/slowstory.py, not render.py.",
   "engine": "slowstory",
-  "seconds_per_picture": 32,
+  "seconds_per_picture": 6.5,
+  "seconds_min": 5,
+  "seconds_max": 8,
   "pace": {
-    "min_shot_s": 28,
-    "max_shot_s": 38
+    "min_shot_s": 5,
+    "max_shot_s": 8
   },
   "video_share": 0,
   "sources": [],
@@ -57,6 +59,6 @@
   },
   "image_style": "mid-century folk-art storybook illustration, flat gouache with linocut hatching and stipple-dot texture, hand-printed paper grain, deep black night sky full of tiny cream stars, limited palette of cream, mustard gold, brick red, burnt orange and a little slate blue, celestial motifs (glowing suns with thin rays, crescent moons, ringed planets, spiral suns), stylised serene figures (robed women with long black hair and halos, a small red-hooded figure seen from behind, an old robed sage), folk flowers, wheat and arches, symmetrical calm composition with one clear subject, cinematic 16:9, no text, no letters, no logos, not a photo, not 3D, not anime",
   "ai_image_prompt": "Mid-century folk-art storybook illustration, flat gouache with linocut texture, black starry sky, cream, gold and red, no text:",
-  "planner_hint": "One picture holds about 32 s of narration. For each slot write one symbolic scene that carries the feeling of its lines (waiting, light arriving, a door or arch opening, a path, a sun or moon turning, hands holding a light). One clear subject, no text, no real or famous people, no copyrighted characters. Vary the subject from slot to slot: figure, sky, object, landscape.",
+  "planner_hint": "One picture holds 5-8 s of narration (one or two sentences). For each slot write one symbolic scene that carries the feeling of its lines (waiting, light arriving, a door or arch opening, a path, a sun or moon turning, hands holding a light). One clear subject, no text, no real or famous people, no copyrighted characters. Vary the subject from slot to slot: figure, sky, object, landscape.",
   "layout_hint": "No layouts: every slot is one full-screen picture."
 }

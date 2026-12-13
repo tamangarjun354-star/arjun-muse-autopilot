@@ -1,11 +1,12 @@
-"""Slow story videos (style folk_celestial, 13 Dec 2026): one AI picture every ~32 s, never a stock clip.
+"""Slow story videos (style folk_celestial, 13 Dec 2026): one AI picture every 5-8 s, never a stock clip.
 
-Measured on PATH OF INSPIRATION (youtube.com/watch?v=JJUe8UL6Jo0, 200+ frames): every picture stays 32-36 s and
-always zooms IN (1.4-3x) while the point it zooms to drifts across the picture, pictures change with a 0.3 s
+Measured on PATH OF INSPIRATION (youtube.com/watch?v=JJUe8UL6Jo0, 200+ frames): their pictures stay 32-36 s; ours stay
+5-8 s (Arjun, 13 Dec 2026: safer, more variety). Every picture always zooms IN (1.4-3x) while the point it zooms to drifts across the picture (gentler on 5-8 s pictures), pictures change with a 0.3 s
 crossfade, falling dust specks, a strong vignette, a soft picture with grain, and one sentence per caption line in a
 heavy condensed white font with a black halo at 63% of the height. No cards, no word-by-word captions.
 
-  python3 slowstory.py plan    --job <dir> [--seconds 32]     -> slow_plan.json: picture slots cut at sentence ends
+  python3 slowstory.py plan    --job <dir> [--min 5 --max 8]  -> slow_plan.json: picture slots of 5-8 s, cut at sentence
+                                                               ends where possible (then at , ; : then between words)
   (Muse writes a "scene" for every slot in slow_plan.json: one symbolic picture that shows those lines)
   python3 slowstory.py prompts --job <dir> --style folk_celestial -> needs_muse.json: one picture prompt per slot
   (Muse makes each picture with its own image tool, 16:9, saved at save_as)
@@ -70,24 +71,60 @@ def sentences(tw):
 
 
 # ---------------------------------------------------------------- plan: picture slots
+def cut_slots(tw, dur, lo, hi):
+    """word lists for the picture slots: every slot lo..hi seconds (13 Dec 2026: Arjun wants 5-8 s per picture).
+    Best cut = a sentence end, then , ; : and only then between two words; length close to the middle.
+    Dynamic programming over word boundaries, so the whole video is cut well, not just greedily."""
+    n = len(tw)
+    t = [w[0] for w in tw] + [dur]
+    t[0] = 0.0
+    mid = (lo + hi) / 2
+
+    def kind(j):                          # boundary before word j (j = n: the end of the video)
+        if j == n:
+            return 0
+        tok = tw[j - 1][1]
+        if re.search(r"[.!?]['\"’”)]*$", tok):
+            return 0
+        if re.search(r"[,;:—–-]['\"’”)]*$", tok):
+            return 1
+        return 3
+
+    INF = float("inf")
+    best, back = [INF] * (n + 1), [0] * (n + 1)
+    best[0] = 0.0
+    for j in range(1, n + 1):
+        kj = kind(j)
+        i = j - 1
+        while i >= 0:
+            ln = t[j] - t[i]
+            if ln > hi + 4 and i < j - 1:
+                break
+            if best[i] < INF:
+                c = kj + 0.15 * (ln - mid) ** 2
+                if ln < lo:
+                    c += 400 + 100 * (lo - ln)
+                elif ln > hi:
+                    c += 400 + 100 * (ln - hi)
+                if best[i] + c < best[j]:
+                    best[j], back[j] = best[i] + c, i
+            i -= 1
+    cuts, j = [], n
+    while j > 0:
+        cuts.append(j)
+        j = back[j]
+    cuts = [0] + cuts[::-1]
+    return [tw[cuts[k]:cuts[k + 1]] for k in range(len(cuts) - 1)]
+
+
 def cmd_plan(a):
     job = Path(a.job)
     tw, dur, src = timed_words(job)
-    sents = sentences(tw)
-    target = float(a.seconds)
-    slots, cur = [], []
-    for s in sents:
-        cur += s
-        start = cur[0][0]
-        nxt = s[-1][0]
-        if nxt - start >= target * 0.85:
-            slots.append(cur)
-            cur = []
-    if cur:
-        if slots and (dur - cur[0][0]) < target * 0.5:
-            slots[-1] += cur                       # a short tail joins the last picture
-        else:
-            slots.append(cur)
+    lo, hi = float(a.min), float(a.max)
+    if not 1 <= lo < hi:
+        raise StepError("slow_plan", f"--min {lo} / --max {hi}: need 1 <= min < max", retry=False)
+    slots = cut_slots(tw, dur, lo, hi)
+    target = round((lo + hi) / 2, 2)
     old = {s.get("id"): s for s in (read_json(job / "slow_plan.json", {}) or {}).get("slots", [])}
     out = []
     for i, ws in enumerate(slots):
@@ -98,9 +135,11 @@ def cmd_plan(a):
         keep = old.get(sid) or {}
         out.append({"id": sid, "start": round(a0, 2), "end": round(b0, 2), "text": text,
                     "scene": keep.get("scene", "") if keep.get("text") == text else ""})
-    write_json(job / "slow_plan.json", {"seconds": target, "timing": src, "duration": round(dur, 2), "slots": out})
+    write_json(job / "slow_plan.json", {"seconds": target, "min": lo, "max": hi, "timing": src, "duration": round(dur, 2), "slots": out})
     lens = [s["end"] - s["start"] for s in out]
+    bad = [s["id"] for s, ln in zip(out, lens) if not lo - 0.05 <= ln <= hi + 0.05]
     return {"slots": len(out), "timing": src, "seconds_min": round(min(lens), 1), "seconds_max": round(max(lens), 1),
+            "outside_range": bad,
             "next": "write a 'scene' for every slot in slow_plan.json, then run prompts"}
 
 
@@ -254,6 +293,9 @@ def caption_track(job, caps, dur):
 def clip(img, dur, out, k, seed):
     """one picture -> one moving clip: made 2x bigger first so the slow zoom stays sharp, then zoompan."""
     tx, ty, zz = DRIFT[(seed + k * 5) % len(DRIFT)]
+    # the DRIFT zooms are for a 32 s picture; a 5-8 s picture zooms the same speed or a little faster, never a jump
+    zz = 1 + (zz - 1) * min(1.0, max(0.2, dur / 32))
+    tx, ty = 0.5 + (tx - 0.5) * min(1.0, max(0.35, dur / 32)), 0.5 + (ty - 0.5) * min(1.0, max(0.35, dur / 32))
     n = max(2, int(round(dur * FPS)))
     z = f"min(1+{zz - 1:.2f}*on/{n},{zz:.2f})"
     vf = (f"scale={2 * W}:{2 * H}:force_original_aspect_ratio=increase:flags=lanczos,crop={2 * W}:{2 * H},setsar=1,"
@@ -338,11 +380,11 @@ def cmd_render(a):
     if music and music.exists():
         args += ["-stream_loop", "-1", "-i", str(music)]
         fc += (f"[4:a]aresample=48000,volume={a.music_db}dB,afade=t=out:st={max(0, dur - 3):.2f}:d=3[mu];"
-               "[3:a]aresample=48000[vo];[vo][mu]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0[a]")
+               "[3:a]aresample=48000[vo];[vo][mu]amix=inputs=2:duration=first:normalize=0,loudnorm=I=-14:TP=-1.0,aresample=48000[a]")
     else:
-        fc += "[3:a]aresample=48000,loudnorm=I=-14:TP=-1.0[a]"
+        fc += "[3:a]aresample=48000,loudnorm=I=-14:TP=-1.0,aresample=48000[a]"
     run(args + ["-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", f"{dur:.3f}", "-c:v", "libx264", "-preset", "veryfast",
-                "-crf", "21", "-maxrate", "12M", "-bufsize", "24M", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(tmp)],
+                "-crf", "21", "-maxrate", "12M", "-bufsize", "24M", "-c:a", "aac", "-ar", "48000", "-b:a", "192k", "-movflags", "+faststart", str(tmp)],
         "slow_render", timeout=6 * 3600)
     p = probe(tmp)
     if (p["width"], p["height"]) != (W, H) or not p["has_audio"] or abs(p["duration"] - dur) > 1.0:
@@ -363,7 +405,8 @@ def cli():
     ap.add_argument("cmd", choices=["plan", "prompts", "check", "render"])
     ap.add_argument("--job", required=True)
     ap.add_argument("--style", default="folk_celestial")
-    ap.add_argument("--seconds", type=float, default=32)
+    ap.add_argument("--min", type=float, default=5, help="shortest picture, seconds")
+    ap.add_argument("--max", type=float, default=8, help="longest picture, seconds")
     ap.add_argument("--music", default="none")
     ap.add_argument("--music-db", type=float, default=-22)
     ap.add_argument("--work", default="~/workspace/video-autopilot")

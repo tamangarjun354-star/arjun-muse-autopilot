@@ -10,7 +10,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 | `Title` | **you, required** | The video title. A row with no title is ignored. It is also used for the intro title card. |
 | `Script` | you | The narration: pasted text, or a link to a Google Doc / Drive text file. |
 | `Audio` | you | A Drive link to a finished voice-over (mp3, wav or m4a). If set, AI33 voice is not used. |
-| `Style` | you | One of the names in the `Styles` tab: `documentary` (stock footage edit) or `folk_celestial` (slow spiritual story: one AI folk-art picture every ~32 s, Path of Inspiration look; Visuals, Sources and SFX are not used). Blank means `default_style`. |
+| `Style` | you | One of the names in the `Styles` tab: `documentary` (stock footage edit) or `folk_celestial` (slow spiritual story: one AI folk-art picture every 5-8 s, Path of Inspiration look; Visuals, Sources and SFX are not used). Blank means `default_style`. |
 | `Minutes` | you | Target length (1-60) for a script Muse writes. Ignored when Script or Audio is given. |
 | `Visuals` | you | `mixed` · `stock` · `archive` · `ai33_image` · `muse_image` · `muse_video`. Blank means `default_visuals`. |
 | `Music` | you | `none` · `ai33` · `drive_folder` · `muse` · `generated` (made in Python, free). Muse has no music tool yet: `muse` uses `drive_folder`, else `ai33`, else `generated`; a source that fails falls through the same way. Blank means `default_music`. |
