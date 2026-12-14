@@ -1,0 +1,96 @@
+{
+  "name": "eye_of_wisdom",
+  "label": "Eye of Wisdom (etching + woodblock, chapter cards)",
+  "description": "Slow spiritual videos like EYE OF WISDOM: AI pictures in two old-print looks (cream etching on a black star field, and navy / burnt orange / cream woodblock with stipple), each held 10-25 s with a slow zoom in and a 0.5 s crossfade; big white captions in the middle (small at the bottom before the first chapter); black star-field chapter cards with a big bold italic serif title, the voice pausing 3.2 s for each card; faint dust, vignette and grain. Writes description.txt with YouTube timestamps. Made by scripts/eyewisdom.py: Muse follows references/eye-of-wisdom.md for these rows. Options go in the row's Notes, e.g. \"eow: effect=film; caption=serif; card=gold; music=soft_piano; footage=light; seconds=10-25\" (or random).",
+  "engine": "eyewisdom",
+  "seconds_per_picture": 17,
+  "seconds_min": 10,
+  "seconds_max": 25,
+  "pace": {
+    "min_shot_s": 10,
+    "max_shot_s": 25
+  },
+  "video_share": 1.0,
+  "sources": [
+    "pexels",
+    "pixabay",
+    "nasa",
+    "wikimedia"
+  ],
+  "grade": {
+    "contrast": 1.02,
+    "brightness": 0.0,
+    "saturation": 1.0,
+    "gamma": 1.0,
+    "sepia": 0,
+    "grain": 8,
+    "vignette": 0.75,
+    "extra": ""
+  },
+  "letterbox": 0,
+  "motion": {
+    "zoom": 0.15,
+    "pan": false
+  },
+  "transitions": {
+    "scene": [
+      [
+        "fade",
+        1
+      ]
+    ],
+    "shot": [
+      [
+        "fade",
+        1
+      ]
+    ],
+    "dur": 0.5
+  },
+  "captions_default": "center_big",
+  "kind_map": {},
+  "gfx": {
+    "font": "FiraSans-SemiBold.ttf",
+    "size": 104,
+    "color": "#FFFFFF",
+    "caption": {
+      "font": "FiraSans-SemiBold.ttf"
+    },
+    "title_card": {
+      "font": "Merriweather-BlackItalic.ttf"
+    }
+  },
+  "sfx_map": {},
+  "music": {
+    "mood_prompt": "soft ambient pads, slow warm strings, calm, spiritual, hopeful, no drums, no vocals, not cinematic, not sad",
+    "volume_db": -22
+  },
+  "chapters": {
+    "card_seconds": 3.2,
+    "fade_seconds": 0.4,
+    "min_titles": 10,
+    "max_titles": 14,
+    "every_minutes": [
+      2,
+      3
+    ]
+  },
+  "logo": "",
+  "image_kinds": {
+    "a": "a fine old engraving / etching with cream and sepia hatched lines on a deep black night sky full of tiny stars",
+    "b": "a colour woodblock and linocut print with heavy stipple-dot texture in burnt orange, mustard gold, navy blue, cream and black",
+    "c": "red, black and cream folk-art print with bold flat shapes and fine line rays"
+  },
+  "image_kind_cycle": [
+    "a",
+    "b",
+    "a",
+    "b",
+    "c"
+  ],
+  "image_style": "mystical cosmic illustration in one of two print looks: either a fine old engraving / etching with cream and sepia hatched lines on a deep black night sky full of tiny stars, or a colour woodblock and linocut print with heavy stipple-dot texture in burnt orange, mustard gold, navy blue, cream and black; one big symbolic subject (a winged figure, an all-seeing eye with rays, a sun with a face, a woman's profile with flowing hair, a sage, a planet with a ring, moons and comets), sacred and calm mood, lots of night sky, old print paper texture, 16:9, no text, no letters, no logos, not a photo, not 3D, not anime",
+  "image_style_tail": "one big symbolic subject, sacred and calm mood, lots of night sky, old print paper texture, 16:9, no text, no letters, no logos, not a photo, not 3D, not anime",
+  "ai_image_prompt": "Mystical cosmic old-print illustration (cream etching on black stars, or navy and burnt orange stipple woodblock), no text:",
+  "planner_hint": "One picture holds 10-25 s of narration. For each slot write ONE symbolic scene of those lines: a winged figure among planets, an eye with rays, a face in profile under a burning sun, two robed figures, a comet sky, a planet with a ring, a line of suns, a sage under the moon. One big subject, lots of night sky, no text, no real or famous people, no copyrighted characters. Change the subject from slot to slot.",
+  "layout_hint": "No layouts: every slot is one full-screen picture; chapter cards are made by the engine."
+}
