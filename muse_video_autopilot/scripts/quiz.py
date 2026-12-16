@@ -130,7 +130,7 @@ def cmd_recipe(a):
         out["questions_to_write"] = spec["questions"]
         out["exact"] = True
         out["about_minutes"] = round((spec["questions"] * (r["think"] + 13.5) + 30) / 60, 1)
-        if spec.get("minutes") and abs(out["about_minutes"] - spec["minutes"]) > spec["minutes"] * 0.2:
+        if spec.get("minutes") and abs(out["about_minutes"] - spec["minutes"]) > spec["minutes"] * 0.15:
             out["title_conflict"] = (f"{spec['questions']} questions take about {out['about_minutes']} min, the title says "
                                      f"{spec['minutes']} min: ask the user to fix the title (FAILED), don't guess")
     elif minutes:
