@@ -57,7 +57,33 @@ def jid(job):
 
 
 # ================================================================================================ recipe
-def make_recipe(job, notes, language):
+TIME_WORDS = r"(?:seconds?|secs?|sec|segundos?|seg|сек\w*|सेकंड|minutes?|mins?|min|minutos?|минут\w*|मिनट|hours?|horas?|час\w*|घंटे)"
+
+
+def title_spec(title):
+    """what the title promises the viewer: '40 Questions' -> 40 questions, '8 Seconds Each' -> 8 s to think,
+    '10-Minute' -> 10 minutes. The video must keep that promise (17 Dec 2026: a test video did not match its title)."""
+    t = title or ""
+    out = {}
+    m = re.search(r"(\d+)\s*[- ]?\s*(?:seconds?|secs?|sec|segundos?|seg|сек\w*|सेकंड)", t, re.I)
+    if m and 3 <= int(m.group(1)) <= 20:
+        out["think"] = int(m.group(1))
+    m = re.search(r"(\d+)\s*[- ]?\s*(?:minutes?|mins?|min|minutos?|минут\w*|मिनट)", t, re.I)
+    if m:
+        out["minutes"] = int(m.group(1))
+    nums = []
+    for m in re.finditer(r"(\d+)\s*/\s*(\d+)", t):                        # 'Score 20/25' -> 25
+        nums.append(int(m.group(2)))
+    for m in re.finditer(r"(?<![\d/])(\d+)(?:[ -]+)(?!" + TIME_WORDS + r"\b)(\w+)", t, re.I):
+        n = int(m.group(1))
+        if 3 <= n <= 200:
+            nums.append(n)
+    if nums:
+        out["questions"] = max(nums)
+    return out
+
+
+def make_recipe(job, notes, language, title=""):
     forced = FX.parse_notes(notes)
     language = forced.get("lang") or language or "en"
     L = FX.lang(language)
@@ -74,7 +100,14 @@ def make_recipe(job, notes, language):
     pics = forced.get("pictures", "every")
     if pics not in ("every", "half", "off"):
         raise StepError("quiz_recipe", "pictures must be every, half or off", retry=False)
-    r.update(language=language, pictures=pics, closest_recent=worst, redraws=tries, notes=notes or "")
+    spec = title_spec(title)
+    if spec.get("think") and not str(forced.get("think", "")).isdigit():
+        r["think"] = spec["think"]
+    elif spec.get("questions") and spec.get("minutes") and not str(forced.get("think", "")).isdigit():
+        # '95 Questions (30-Minute Quiz)': the answer time is what makes both numbers true
+        r["think"] = int(max(4, min(10, round((spec["minutes"] * 60 - 30) / spec["questions"] - 13.5))))
+    r.update(language=language, pictures=pics, closest_recent=worst, redraws=tries, notes=notes or "", title=title or "",
+             title_spec=spec)
     write_json(Path(job) / "quiz_recipe.json", r)
     return r
 
@@ -84,14 +117,25 @@ def cmd_recipe(a):
     job.mkdir(parents=True, exist_ok=True)
     have = read_json(job / "quiz_recipe.json", {}) or {}
     want_lang = FX.parse_notes(a.notes).get("lang") or a.language or have.get("language") or "en"
-    if have and have.get("language") == want_lang and (have.get("notes", "") == (a.notes or "") or not a.notes):
+    if (have and have.get("language") == want_lang and (have.get("notes", "") == (a.notes or "") or not a.notes)
+            and (have.get("title", "") == (a.title or "") or not a.title)):
         r = have
     else:
-        r = make_recipe(job, a.notes, want_lang)
+        r = make_recipe(job, a.notes, want_lang, a.title)
     out = {"recipe": {k: r[k] for k in FX.POOLS}, "think": r["think"], "language": r["language"], "pictures": r["pictures"],
-           "closest_recent_video_shares": r.get("closest_recent", 0)}
-    if a.minutes:
-        out["questions_to_write"] = questions_for(a.minutes, r["think"])
+           "closest_recent_video_shares": r.get("closest_recent", 0), "title_promises": r.get("title_spec", {})}
+    spec = r.get("title_spec") or {}
+    minutes = spec.get("minutes") or a.minutes
+    if spec.get("questions"):
+        out["questions_to_write"] = spec["questions"]
+        out["exact"] = True
+        out["about_minutes"] = round((spec["questions"] * (r["think"] + 13.5) + 30) / 60, 1)
+        if spec.get("minutes") and abs(out["about_minutes"] - spec["minutes"]) > spec["minutes"] * 0.2:
+            out["title_conflict"] = (f"{spec['questions']} questions take about {out['about_minutes']} min, the title says "
+                                     f"{spec['minutes']} min: ask the user to fix the title (FAILED), don't guess")
+    elif minutes:
+        out["questions_to_write"] = questions_for(minutes, r["think"])
+        out["exact"] = False
     return out
 
 
@@ -138,7 +182,7 @@ def cmd_check_quiz(a):
     qz = load_quiz(job)
     if qz.get("language") and qz["language"] != r["language"]:      # the quiz's own language wins: new type, same rules
         FX.lang(qz["language"])
-        r = make_recipe(job, r.get("notes", ""), qz["language"])
+        r = make_recipe(job, r.get("notes", ""), qz["language"], r.get("title", ""))
     L = FX.lang(r["language"])
     probs = []
     for k in ("intro", "outro"):
@@ -211,6 +255,11 @@ def cmd_check_quiz(a):
     total = sum(len(rd["questions"]) for rd in out_rounds)
     if total < 3:
         probs.append("at least 3 questions")
+    promised = (r.get("title_spec") or {}).get("questions")
+    if promised and total != promised:
+        probs.append(f"the title promises {promised} questions: quiz.json has {total} (write exactly {promised})")
+    if r.get("title") and str(qz.get("title", "")).strip() and qz["title"].strip() != r["title"].strip():
+        probs.append("'title' must be the row's Title exactly")
     # pictures: every question (or every other one) needs a scene
     if r["pictures"] != "off":
         for rd in out_rounds:
@@ -1191,6 +1240,7 @@ def cli():
     sp = ap.add_subparsers(dest="cmd", required=True)
     x = sp.add_parser("recipe"); x.add_argument("--job", required=True); x.add_argument("--notes", default="")
     x.add_argument("--language", default=""); x.add_argument("--minutes", type=float, default=0)
+    x.add_argument("--title", default="", help="the row's Title: its numbers are kept (40 Questions, 8 Seconds Each)")
     x = sp.add_parser("size"); x.add_argument("--minutes", type=float, required=True); x.add_argument("--think", type=int, default=7)
     for name in ("check-quiz", "script", "plan", "prompts", "check", "verify"):
         x = sp.add_parser(name); x.add_argument("--job", required=True)

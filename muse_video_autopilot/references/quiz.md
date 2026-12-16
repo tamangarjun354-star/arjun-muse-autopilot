@@ -43,8 +43,10 @@ Leave everything on random unless the user asked for a look: that is what keeps 
 
 `Q = python3 $SKILL_DIR/scripts/quiz.py`, `J = $WORK/jobs/<ID>`.
 
-1. **recipe**: `Q recipe --job J --notes "<the row's Notes>" --language <Settings.language> --minutes <row Minutes>`.
-   It answers `questions_to_write` for that length. Bad option → `FAILED` with its error.
+1. **recipe**: `Q recipe --job J --title "<the row's Title>" --notes "<the row's Notes>" --language <Settings.language> --minutes <row Minutes>`.
+   It answers `questions_to_write`. **The title's numbers win over Minutes**: "40 Questions" = exactly 40 questions
+   (`exact: true`), "8 Seconds Each" = 8 s to answer, "10-Minute" = that length. If it answers `title_conflict`, mark
+   the row `FAILED` with that text (the user fixes the title). Bad option → `FAILED` with its error.
 2. **research + quiz.json** (replaces SKILL.md step 2). Read the row's Title and Notes. Research the topic on the web:
    every question and every fact must be checked against a reliable source (encyclopedia, government, museum,
    university, major newspaper); put the sources in `J/sources.md`. Then write `J/quiz.json`:
@@ -68,7 +70,16 @@ Leave everything on random unless the user asked for a look: that is what keeps 
     ]}
    ```
    Rules:
-   - Exactly `questions_to_write` questions (±10 %). Over 15 questions: 3-5 rounds getting harder (Easy, Medium, Hard,
+   - **Keep every promise of the title.** Exactly the number of questions it names (`check-quiz` refuses any other
+     number); and the kind of question it names, for every question: "True or False" → all `tf`; "Which Came First" →
+     all 2-answer "which came first" pairs; "Odd One Out" → every question "Which is the odd one out?" with 4 answers;
+     "Which State Am I? 50 Clues" → one clue per state, all 50 states once; "From Its Famous Landmark" → the picture
+     shows that landmark (no name or text on it); "Guess the Country From 3 Facts" → three facts in each question;
+     "Who Said It" → a quote and 4 speakers; "Is It in the Bible or Not" → tf, answer true only for real verses;
+     "Spell It Right" → 4 spellings, one right; "Rare English Words" / "Forgotten Words" → the word and 4 meanings;
+     "Mental Math" → a sum with 4 numbers. Seniors titles ("Over 60", "1950s or 60s", "Grandparents") → questions
+     those viewers grew up with, never insulting or about health.
+   - Without a number in the title: `questions_to_write` questions (±10 %). Over 15 questions: 3-5 rounds getting harder (Easy, Medium, Hard,
      Expert...), each round at least 4 questions. Under 15: one round (`"questions": [...]` without `rounds` is fine).
    - Mix the kinds: mostly 4 answers; about 1 in 6 true/false (`"kind": "tf"`); a few 2-answer ones ("Which came
      first?", "Which is bigger?"). 3 answers is allowed too. Wrong answers must be believable, never silly.
