@@ -537,12 +537,48 @@ def k_caption(item, g, fr):
     if cur:
         rows.append(cur)
     lh = text_size(f, "Hg")[1]
-    padx, pady = 26, 14
+    box = cp.get("box")
+    shape = (box or {}).get("shape", "round")
+    padx, pady = (box or {}).get("padx", 26), (box or {}).get("pady", 14)
+    ex = int((box or {}).get("extend", 0))        # extra bar width on each side (banner / bar looks)
     bw = int(max(sum(f.getlength(toks[k]) for k in r) + space * (len(r) - 1) for r in rows)) + 2 * padx
     bh = lh * len(rows) + 10 * (len(rows) - 1) + 2 * pady
-    cw, ch = bw + 80, bh + 80
-    box = cp.get("box")
+    M = 40
+    cw, ch = bw + 2 * ex + 2 * M, bh + 2 * M
+    x0 = M + ex                                    # left edge of the text block
     n = max(1, round(item["dur"] * FPS))
+
+    def banner_poly(L, T, R, B, td, teeth):
+        """a bar whose two ends are cut in a saw-tooth (torn / chevron) edge"""
+        h = B - T
+        pts = [(L + td, T), (R - td, T)]
+        for i in range(teeth):
+            pts += [(R, T + (i + 0.5) * h / teeth), (R - td, T + (i + 1) * h / teeth)]
+        pts += [(L + td, B)]
+        for i in range(teeth):
+            pts += [(L, B - (i + 0.5) * h / teeth), (L + td, B - (i + 1) * h / teeth)]
+        return pts
+
+    def draw_box(d, dy):
+        if not box:
+            return
+        L, T, R, B = M, M + dy, M + bw + 2 * ex, M + bh + dy
+        if shape == "banner":
+            td, teeth = box.get("tooth", 22), box.get("teeth", 3)
+            if box.get("edge"):   # a lighter, wider layer behind: the layered torn ends
+                g2 = box.get("edge_w", 14)
+                d.polygon(banner_poly(L - g2 + g2, T + 4, R + g2 - g2, B - 4, td + g2, teeth),
+                          fill=rgba(box["edge"], box.get("edge_alpha", 0.55)))
+                d.polygon(banner_poly(L + g2, T, R - g2, B, td, teeth), fill=rgba(box["color"], box.get("alpha", 0.75)))
+            else:
+                d.polygon(banner_poly(L, T, R, B, td, teeth), fill=rgba(box["color"], box.get("alpha", 0.75)))
+        elif shape == "bar":
+            d.rectangle([L, T, R, B], fill=rgba(box["color"], box.get("alpha", 0.6)))
+            if box.get("line"):   # a thin accent line on top of the bar
+                d.rectangle([L, T, R, T + box.get("line_w", 3)], fill=rgba(box["line"], 0.95))
+        else:
+            d.rounded_rectangle([L, T, R, B], radius=box.get("radius", 14), fill=rgba(box["color"], box.get("alpha", 0.55)))
+
     for i in range(n):
         t = i / FPS
         pin, pout = envelope(t, item["dur"], 0.14, 0.12, item.get("anim_in", True), item.get("anim_out", True))
@@ -560,17 +596,15 @@ def k_caption(item, g, fr):
         def make(act=act, dy=dy, a=a):
             c = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
             d = ImageDraw.Draw(c)
-            if box:
-                d.rounded_rectangle([40, 40 + dy, 40 + bw, 40 + bh + dy], radius=box.get("radius", 14),
-                                    fill=rgba(box["color"], box.get("alpha", 0.55)))
+            draw_box(d, dy)
             if soft:   # draw every word once in black on its own layer, blur it, put it under the text
                 sh_l = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
                 sd = ImageDraw.Draw(sh_l)
                 ox, oy = (soft.get("offset") or [0, 4])
-                yy = 40 + pady + dy
+                yy = M + pady + dy
                 for r in rows:
                     rw = sum(f.getlength(toks[k]) for k in r) + space * (len(r) - 1)
-                    xx = 40 + (bw - rw) / 2
+                    xx = x0 + (bw - rw) / 2
                     for k in r:
                         sd.text((xx + ox, yy + oy), toks[k], font=f, fill=(0, 0, 0, 255),
                                 stroke_width=soft.get("spread", 4), stroke_fill=(0, 0, 0, 255))
@@ -579,28 +613,32 @@ def k_caption(item, g, fr):
                 sh_l = sh_l.filter(ImageFilter.GaussianBlur(soft.get("blur", 6)))
                 sh_l.putalpha(sh_l.split()[3].point(lambda v: int(min(255, v * soft.get("alpha", 0.9) * 1.6))))
                 c.alpha_composite(sh_l)
-            y = 40 + pady + dy
+            y = M + pady + dy
             for r in rows:
                 rw = sum(f.getlength(toks[k]) for k in r) + space * (len(r) - 1)
-                x = 40 + (bw - rw) / 2
+                x = x0 + (bw - rw) / 2
                 for k in r:
                     tw = f.getlength(toks[k])
                     if k == act and cp.get("hl_box"):
                         d.rounded_rectangle([x - 8, y - 2, x + tw + 8, y + lh + 2], radius=8, fill=rgba(cp["hl_box"], 0.95))
                     col = hl_col if k == act else cp.get("color", "#FFFFFF")
+                    if k == act and cp.get("hl_box"):
+                        col = cp.get("hl_text", "#111111")
                     if k > act and cp.get("dim_future", True):
                         col_a = 0.55
                     else:
                         col_a = 1.0
                     d.text((x, y), toks[k], font=f, fill=rgba(col, col_a), stroke_width=cp.get("stroke", 3),
                            stroke_fill=rgba(cp.get("stroke_color", "#000000"), 0.9))
+                    if k == act and cp.get("hl_underline"):
+                        d.rectangle([x, y + lh + 3, x + tw, y + lh + 3 + cp.get("hl_underline", 4)], fill=rgba(hl_col, 0.95))
                     x += tw + space
                 y += lh + 10
             if a < 1:
                 c.putalpha(c.split()[3].point(lambda v: int(v * a)))
             return c
         fr.add(key, make)
-    return cw, ch, 40
+    return cw, ch, M
 
 
 

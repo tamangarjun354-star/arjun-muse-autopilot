@@ -816,6 +816,262 @@
         "max_words": 5,
         "box_w": 0.72,
         "pos": "center"
+      },
+      {
+        "uppercase": false,
+        "color": "#FFFFFF",
+        "dim_future": false,
+        "max_words": 8,
+        "hl_box": null,
+        "name": "C13",
+        "label": "C13 typewriter torn banner bottom (Courier Prime, all white)",
+        "font": "CourierPrime-Bold.ttf",
+        "weight": null,
+        "size": 58,
+        "hl_colors": [
+          "#FFFFFF"
+        ],
+        "hl_color": "#FFFFFF",
+        "stroke": 0,
+        "stroke_color": "#000000",
+        "soft_shadow": null,
+        "box_w": 0.8,
+        "pos": "bottom",
+        "box": {
+          "shape": "banner",
+          "color": "#0A0A0A",
+          "alpha": 0.78,
+          "edge": "#4A4A4A",
+          "edge_alpha": 0.55,
+          "edge_w": 16,
+          "tooth": 20,
+          "teeth": 3,
+          "extend": 70,
+          "padx": 30,
+          "pady": 10
+        }
+      },
+      {
+        "uppercase": false,
+        "color": "#FFFFFF",
+        "dim_future": false,
+        "max_words": 7,
+        "hl_box": null,
+        "name": "C14",
+        "label": "C14 typewriter torn banner top (Special Elite, warm word)",
+        "font": "SpecialElite.ttf",
+        "weight": null,
+        "size": 56,
+        "hl_colors": [
+          "#FFD9A0",
+          "#FFE9B8",
+          "#FFCF8A"
+        ],
+        "stroke": 0,
+        "stroke_color": "#000000",
+        "soft_shadow": null,
+        "box_w": 0.62,
+        "pos": "top",
+        "box": {
+          "shape": "banner",
+          "color": "#111111",
+          "alpha": 0.72,
+          "edge": "#5A5146",
+          "edge_alpha": 0.5,
+          "edge_w": 14,
+          "tooth": 18,
+          "teeth": 2,
+          "extend": 60,
+          "padx": 28,
+          "pady": 10
+        }
+      },
+      {
+        "uppercase": false,
+        "color": "#FFFFFF",
+        "dim_future": false,
+        "max_words": 7,
+        "hl_box": null,
+        "name": "C15",
+        "label": "C15 mono lower-third bar with gold line (IBM Plex Mono)",
+        "font": "IBMPlexMono-Medium.ttf",
+        "weight": null,
+        "size": 52,
+        "hl_colors": [
+          "#F3C969",
+          "#9ED8FF",
+          "#FFB3C7"
+        ],
+        "stroke": 0,
+        "stroke_color": "#000000",
+        "soft_shadow": null,
+        "box_w": 0.8,
+        "pos": "bottom",
+        "box": {
+          "shape": "bar",
+          "color": "#0D0D0D",
+          "alpha": 0.66,
+          "line": "#F3C969",
+          "line_w": 3,
+          "extend": 40,
+          "padx": 30,
+          "pady": 14
+        }
+      },
+      {
+        "uppercase": false,
+        "color": "#FFFFFF",
+        "dim_future": false,
+        "max_words": 5,
+        "hl_box": null,
+        "name": "C16",
+        "label": "C16 soft pill box (Montserrat, mixed word colours)",
+        "font": "Montserrat.ttf",
+        "weight": "Bold",
+        "size": 62,
+        "hl_colors": [
+          "#8FD6FF",
+          "#FFD27A",
+          "#B8F27A",
+          "#FF9EB5"
+        ],
+        "stroke": 0,
+        "stroke_color": "#000000",
+        "soft_shadow": null,
+        "box_w": 0.7,
+        "pos": "bottom",
+        "box": {
+          "shape": "round",
+          "color": "#141414",
+          "alpha": 0.55,
+          "radius": 40,
+          "padx": 34,
+          "pady": 12
+        }
+      },
+      {
+        "uppercase": false,
+        "color": "#FFFFFF",
+        "dim_future": false,
+        "max_words": 4,
+        "hl_box": "#FFF1C9",
+        "name": "C17",
+        "label": "C17 karaoke word box (Archivo Black, cream box)",
+        "font": "ArchivoBlack-Regular.ttf",
+        "weight": null,
+        "size": 60,
+        "hl_colors": [
+          "#FFFFFF"
+        ],
+        "hl_text": "#1A1A1A",
+        "stroke": 0,
+        "stroke_color": "#000000",
+        "soft_shadow": {
+          "blur": 5,
+          "alpha": 0.85,
+          "offset": [
+            0,
+            3
+          ],
+          "spread": 2
+        },
+        "box_w": 0.7,
+        "pos": "center",
+        "box": null
+      },
+      {
+        "uppercase": false,
+        "color": "#FFFFFF",
+        "dim_future": false,
+        "max_words": 6,
+        "hl_box": null,
+        "name": "C18",
+        "label": "C18 elegant serif italic, underline on the word (Instrument Serif)",
+        "font": "InstrumentSerif-Italic.ttf",
+        "weight": null,
+        "size": 84,
+        "hl_colors": [
+          "#FFE3A3",
+          "#CDE8FF",
+          "#FFD0DC"
+        ],
+        "hl_underline": 4,
+        "stroke": 0,
+        "stroke_color": "#000000",
+        "soft_shadow": {
+          "blur": 7,
+          "alpha": 0.9,
+          "offset": [
+            0,
+            3
+          ],
+          "spread": 3
+        },
+        "box_w": 0.66,
+        "pos": "bottom",
+        "box": null
+      },
+      {
+        "uppercase": false,
+        "color": "#FFFFFF",
+        "dim_future": false,
+        "max_words": 5,
+        "hl_box": null,
+        "name": "C19",
+        "label": "C19 handwritten (Kalam), soft shadow, top",
+        "font": "Kalam-Bold.ttf",
+        "weight": null,
+        "size": 70,
+        "hl_colors": [
+          "#FFE08A",
+          "#A8E6FF",
+          "#FFB8C8",
+          "#C9F7A1"
+        ],
+        "stroke": 0,
+        "stroke_color": "#000000",
+        "soft_shadow": {
+          "blur": 6,
+          "alpha": 0.9,
+          "offset": [
+            0,
+            3
+          ],
+          "spread": 3
+        },
+        "box_w": 0.62,
+        "pos": "top",
+        "box": null
+      },
+      {
+        "uppercase": true,
+        "color": "#FFFFFF",
+        "dim_future": false,
+        "max_words": 6,
+        "hl_box": null,
+        "name": "C20",
+        "label": "C20 tall caps (Bebas Neue) on a thin dark bar",
+        "font": "BebasNeue-Regular.ttf",
+        "weight": null,
+        "size": 78,
+        "hl_colors": [
+          "#FFD27A",
+          "#8FD6FF",
+          "#FF9EB5"
+        ],
+        "stroke": 0,
+        "stroke_color": "#000000",
+        "soft_shadow": null,
+        "box_w": 0.72,
+        "pos": "bottom",
+        "box": {
+          "shape": "bar",
+          "color": "#000000",
+          "alpha": 0.5,
+          "extend": 24,
+          "padx": 26,
+          "pady": 6
+        }
       }
     ]
   },
