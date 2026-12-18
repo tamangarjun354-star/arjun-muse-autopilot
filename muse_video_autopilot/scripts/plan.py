@@ -451,7 +451,9 @@ def timeline(a):
         marks += [x["t"] for x in o["texts"]]
     marks.sort()
     marks.append(dur)
-    gaps = [(marks[k], marks[k + 1]) for k in range(len(marks) - 1) if marks[k + 1] - marks[k] > MAX_PLAIN_S]
+    max_plain = style.get("max_plain_s", MAX_PLAIN_S)   # lh_talk: null = running captions only, no key-word texts
+    gaps = [] if max_plain is None else [(marks[k], marks[k + 1]) for k in range(len(marks) - 1)
+                                         if marks[k + 1] - marks[k] > max_plain]
     if gaps and dur > 90:
         where = ", ".join(f"{int(a // 60)}:{int(a % 60):02d}-{int(b // 60)}:{int(b % 60):02d}" for a, b in gaps[:8])
         raise StepError("plan_check", f"{len(gaps)} stretches over {MAX_PLAIN_S:.0f} s with no text, card or layout ({where}): "

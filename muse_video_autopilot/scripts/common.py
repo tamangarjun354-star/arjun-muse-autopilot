@@ -108,7 +108,7 @@ STYLE_ALIASES = {
     "world_documentary": {"grades": ["cool", "teal_orange", "neutral"], "transitions": ["dynamic", "calm", "clean"]},
 }
 POOLS = ("palettes", "fonts", "grades", "transitions", "texture", "text_kinds", "placement", "pacing", "type_pairs",
-         "text_sets", "frame_sets", "split_sets", "card_sets", "overlays")
+         "text_sets", "frame_sets", "split_sets", "card_sets", "overlays", "caption_sets")
 
 
 def make_recipe(style, seed, lean=None):
@@ -171,6 +171,8 @@ def apply_recipe(style, r):
         s["overlay"] = pick["overlays"]["name"]
     if pick.get("card_sets"):    # one design per card type for the whole video
         g["card_set"] = {k: v for k, v in pick["card_sets"].items() if k != "name"}
+    if pick.get("caption_sets"):   # lh_talk: the video's caption look (font, size, place, colours, shadow)
+        g.setdefault("caption", {}).update({k: v for k, v in pick["caption_sets"].items() if k not in ("name", "label")})
     moods = var.get("music_moods") or []
     if moods and isinstance(r.get("music_mood"), int):
         s["music"]["mood_prompt"] = moods[r["music_mood"] % len(moods)]
@@ -226,6 +228,11 @@ def load_style(name, job=None):
         while recent and max(recipe_overlap(r, x) for x in recent) > len(POOLS) // 2 and tries < 25:
             tries += 1
             r = make_recipe(style, seed + 7919 * tries, lean)
+        cs = [x["name"] for x in (style.get("variety") or {}).get("caption_sets") or []]
+        if len(cs) > 1:   # lh_talk: every caption look is used once before any repeats, never twice in a row
+            used = [x.get("caption_sets") for x in recent if x.get("caption_sets") in cs]
+            free = [n for n in cs if n not in used[:len(cs) - 1]] or [n for n in cs if n != (used[0] if used else None)]
+            r["caption_sets"] = random.Random(seed).choice(free)
         write_json(rp, r)
     else:   # a recipe from an older version: draw only the pools it lacks, keep everything it has
         new = make_recipe(style, int(r.get("seed", 0)) + 101, lean)

@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "spreadsheet_title": "Video Autopilot",
   "tabs": {
     "Videos": {
@@ -230,6 +230,11 @@
           "chapter_cards",
           "on",
           "on | off: chapter cards for long videos"
+        ],
+        [
+          "watermark_link",
+          "",
+          "The channel logo: a Drive link (or direct download link) to a PNG with a transparent background. Blank = no logo. Styles with a 'watermark' setting (lh_talk) put it in their corner on every shot."
         ],
         [
           "footage_ranking",

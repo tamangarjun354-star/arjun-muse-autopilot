@@ -227,6 +227,8 @@ def place(canvas_w, canvas_h, position, anchor_pad=0):
         return (W - canvas_w) // 2, 140 - anchor_pad
     if position == "bottom":
         return (W - canvas_w) // 2, int(H * 0.86) - canvas_h // 2
+    if position == "top":      # lh_talk captions at the top (clear of a top-corner logo by box_w)
+        return (W - canvas_w) // 2, int(H * 0.15) - canvas_h // 2
     return (W - canvas_w) // 2, (H - canvas_h) // 2
 
 
@@ -519,7 +521,11 @@ def k_caption(item, g, fr):
     up = cp.get("uppercase", False)
     toks = [w.upper() if up else w for w, _, _ in words]
     space = f.getlength(" ")
-    maxw = W * 0.74
+    maxw = W * cp.get("box_w", 0.74)
+    # lh_talk: the spoken word's colour changes page by page from a palette (Hay Infinitive look, Arjun 19 Dec 2026)
+    hl_list = cp.get("hl_colors") or []
+    hl_col = hl_list[item.get("page", 0) % len(hl_list)] if hl_list else cp.get("hl_color", "#FFD400")
+    soft = cp.get("soft_shadow")   # {"blur": 6, "alpha": 0.9, "offset": [0, 4]}: a soft dark halo instead of a hard stroke
     rows, cur, curw = [], [], 0
     for k, tkn in enumerate(toks):
         tw = f.getlength(tkn)
@@ -557,6 +563,22 @@ def k_caption(item, g, fr):
             if box:
                 d.rounded_rectangle([40, 40 + dy, 40 + bw, 40 + bh + dy], radius=box.get("radius", 14),
                                     fill=rgba(box["color"], box.get("alpha", 0.55)))
+            if soft:   # draw every word once in black on its own layer, blur it, put it under the text
+                sh_l = Image.new("RGBA", (cw, ch), (0, 0, 0, 0))
+                sd = ImageDraw.Draw(sh_l)
+                ox, oy = (soft.get("offset") or [0, 4])
+                yy = 40 + pady + dy
+                for r in rows:
+                    rw = sum(f.getlength(toks[k]) for k in r) + space * (len(r) - 1)
+                    xx = 40 + (bw - rw) / 2
+                    for k in r:
+                        sd.text((xx + ox, yy + oy), toks[k], font=f, fill=(0, 0, 0, 255),
+                                stroke_width=soft.get("spread", 4), stroke_fill=(0, 0, 0, 255))
+                        xx += f.getlength(toks[k]) + space
+                    yy += lh + 10
+                sh_l = sh_l.filter(ImageFilter.GaussianBlur(soft.get("blur", 6)))
+                sh_l.putalpha(sh_l.split()[3].point(lambda v: int(min(255, v * soft.get("alpha", 0.9) * 1.6))))
+                c.alpha_composite(sh_l)
             y = 40 + pady + dy
             for r in rows:
                 rw = sum(f.getlength(toks[k]) for k in r) + space * (len(r) - 1)
@@ -565,13 +587,13 @@ def k_caption(item, g, fr):
                     tw = f.getlength(toks[k])
                     if k == act and cp.get("hl_box"):
                         d.rounded_rectangle([x - 8, y - 2, x + tw + 8, y + lh + 2], radius=8, fill=rgba(cp["hl_box"], 0.95))
-                    col = cp.get("hl_color", "#FFD400") if k == act else cp.get("color", "#FFFFFF")
+                    col = hl_col if k == act else cp.get("color", "#FFFFFF")
                     if k > act and cp.get("dim_future", True):
                         col_a = 0.55
                     else:
                         col_a = 1.0
                     d.text((x, y), toks[k], font=f, fill=rgba(col, col_a), stroke_width=cp.get("stroke", 3),
-                           stroke_fill=rgba("#000000", 0.9))
+                           stroke_fill=rgba(cp.get("stroke_color", "#000000"), 0.9))
                     x += tw + space
                 y += lh + 10
             if a < 1:

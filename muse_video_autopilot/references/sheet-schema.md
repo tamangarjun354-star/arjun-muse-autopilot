@@ -10,7 +10,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 | `Title` | **you, required** | The video title. A row with no title is ignored. It is also used for the intro title card. |
 | `Script` | you | The narration: pasted text, or a link to a Google Doc / Drive text file. |
 | `Audio` | you | A Drive link to a finished voice-over (mp3, wav or m4a). If set, AI33 voice is not used. |
-| `Style` | you | One of the names in the `Styles` tab: `documentary` (stock footage edit) or `folk_celestial` (slow spiritual story: one AI folk-art picture every 5-8 s, Path of Inspiration look; Visuals, Sources and SFX are not used). Blank means `default_style`. |
+| `Style` | you | One of the names in the `Styles` tab: `documentary` (stock footage edit) or `folk_celestial` (slow spiritual story: one AI folk-art picture every 5-8 s, Path of Inspiration look; Visuals, Sources and SFX are not used) or `lh_talk` (calm Louise Hay-style talk: real stock footage, light warm colour, soft fades, captions only, 12 rotating caption looks, channel logo from `watermark_link`). Blank means `default_style`. |
 | `Minutes` | you | Target length (1-60) for a script Muse writes. Ignored when Script or Audio is given. |
 | `Visuals` | you | `mixed` · `stock` · `archive` · `ai33_image` · `muse_image` · `muse_video`. Blank means `default_visuals`. |
 | `Music` | you | `none` · `ai33` · `drive_folder` · `muse` · `generated` (made in Python, free). Muse has no music tool yet: `muse` uses `drive_folder`, else `ai33`, else `generated`; a source that fails falls through the same way. Blank means `default_music`. |
@@ -45,7 +45,7 @@ Every key, its default and its meaning are in `sheet_schema.json`. The main ones
 - **Voice:** `voice_id` (required), `voice_speed`
 - **Defaults per row:** `default_style`, `default_minutes`, `default_visuals`, `default_sources`, `default_music`, `default_sfx`, `default_captions`
 - **Sound:** `music_folder`, `music_volume_db`, `sfx_source` (`ai33` or `builtin`), `sfx_volume_db` (default -6), `sfx_density` (`low` default, `medium`, `high`)
-- **Editing:** `intro_card`, `chapter_cards`, `footage_ranking`, `candidates_per_shot`
+- **Editing:** `intro_card`, `chapter_cards`, `watermark_link` (the channel logo PNG; used by styles that show a logo, e.g. `lh_talk`), `footage_ranking`, `candidates_per_shot`
 - **Limits:** `max_videos_per_run`, `ai_images_max_per_video`
 - **Big videos:** `pc_relay` (`off` default; `on` = videos over 1 GB are uploaded in pieces and joined back to full size by your always-on PC, see `pc_relay/README.md` on GitHub)
 - **Script:** `language`, `channel_notes`
@@ -56,7 +56,7 @@ Every key, its default and its meaning are in `sheet_schema.json`. The main ones
 The first tab. Muse rewrites it at the start of a run, at every step and at the end: run status, the video being made now with its step and time left, the queue in order, rows waiting for the next run, counts per status, what needs you (FAILED rows and what to fix), the last 5 problems and what was done about each, last run, next scheduled runs, AI33 credits and skill version.
 
 ## Tab `Styles`: `Name | Label | Description`
-Refreshed from `styles/*.json` at Setup and after every update (one style now: `documentary`). It is the dropdown source for `Videos.Style`. Each video's look is its own recipe (`recipe.json`); rows that still name an old style (`history_documentary`, …) keep working.
+Refreshed from `styles/*.json` at Setup and after every update (`documentary`, `folk_celestial`, `eye_of_wisdom`, `quiz`, `lh_talk`). It is the dropdown source for `Videos.Style`. Each video's look is its own recipe (`recipe.json`); rows that still name an old style (`history_documentary`, …) keep working.
 
 ## Tab `Log`: `Time | ID | Title | Step | Result | Message`
 One line per finished step, error, update and run summary.

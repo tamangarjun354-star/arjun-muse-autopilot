@@ -407,9 +407,37 @@ def caption_items(words, style, mode):
             end = min(end, pages[i + 1][0][1] - 0.06)
         if end - start < 0.4:
             end = start + 0.4
-        items.append({"kind": "caption", "text": "", "start": start, "dur": end - start, "mode": mode,
-                      "words": [(w, t0 - start, t1 - start) for w, t0, t1 in pg]})
+        it = {"kind": "caption", "text": "", "start": start, "dur": end - start, "mode": mode, "page": i,
+              "words": [(w, t0 - start, t1 - start) for w, t0, t1 in pg]}
+        if cp.get("pos"):   # lh_talk caption sets place the captions (top / bottom / center)
+            it["position"] = cp["pos"]
+        items.append(it)
     return items
+
+
+def watermark_overlay(path, style, rdir):
+    """the channel logo, the same size and corner on every shot -> an overlay entry (ffconcat of one picture)"""
+    from PIL import Image
+    wm = dict(style.get("watermark") or {})
+    src = Path(path)
+    if not src.exists():
+        raise StepError("render", f"watermark file not found: {src}", retry=False)
+    out = rdir / "fx" / "watermark"
+    out.mkdir(parents=True, exist_ok=True)
+    img = Image.open(src).convert("RGBA")
+    w = int(wm.get("width", 170))
+    img = img.resize((w, max(1, round(img.height * w / img.width))), Image.LANCZOS)
+    a = float(wm.get("alpha", 0.85))
+    img.putalpha(img.split()[3].point(lambda v: int(v * a)))
+    png = out / "wm.png"
+    img.save(png)
+    m = int(wm.get("margin", 40))
+    pos = wm.get("pos", "top_right")
+    x = m if pos.endswith("left") else W - img.width - m
+    y = m if pos.startswith("top") else H - img.height - m
+    lst = out / "list.ffconcat"
+    lst.write_text(f"ffconcat version 1.0\nfile '{png.name}'\nduration 86400\nfile '{png.name}'\n", encoding="utf-8")
+    return (str(lst), x, y, 0.0, False)
 
 
 def card_title(title):
@@ -1079,6 +1107,7 @@ def main(a):
         if t in trans:
             for half in ("in", "out"):
                 shape_lists[(t, half)] = fx.shape_frames(rdir / "fx" / f"{t}_{half}", t, dark_rgb, half, seed=seed % 89)
+    wm_over = watermark_overlay(a.watermark, style, rdir) if getattr(a, "watermark", None) else None
     texture = None
     if style.get("overlay") == "dust":
         texture = fx.dust_frames(rdir / "fx" / "dust", seed=seed % 83)
@@ -1111,6 +1140,8 @@ def main(a):
                 off = -L / 2 if tname == "in" else s["frames"] / FPS - L / 2
                 cut_i = i if tname == "in" else i + 1
                 overlays.append((leak_lists[half][cut_i % 3], 0, 0, off, True))
+        if wm_over and s["layout"] not in GRAPHIC_LAYOUTS:
+            overlays.append(wm_over)
         for r in rendered:
             if r["start"] < s["t1"] and r["start"] + r["dur"] > s["t0"]:
                 overlays.append((r["list"], r["x"], r["y"], r["start"] - s["t0"], False))
@@ -1231,7 +1262,11 @@ def main(a):
             "frame_styles": [s.get("frame_style") or (style.get("frame_set") or ["clean"])[s["side"] % len(style.get("frame_set") or ["clean"])]
                              for s in shots if s["layout"] == "frame"],
             "split_kinds": [s.get("split_kind") for s in shots if s["layout"] == "split"],
-            "overlay": style.get("overlay", "none")}
+            "overlay": style.get("overlay", "none"),
+            # lh_talk: running captions carry the text, no key-word texts: qc.py skips its text-on-screen rule
+            "text_rules": style.get("text_rules", True),
+            "caption_set": (style.get("recipe") or {}).get("caption_sets"),
+            "watermark": bool(wm_over)}
     write_json(rdir / "report.json", res)   # qc.py reads it
     return res
 
@@ -1252,6 +1287,8 @@ def cli():
     ap.add_argument("--chapters", default="on", choices=["on", "off"])
     ap.add_argument("--no-qc", action="store_true")
     ap.add_argument("--max-mb", type=int, default=None, help="fit the final file under this size (default: keep full quality)")
+    ap.add_argument("--watermark", default=None, help="the channel logo (PNG with transparency), put in the style's "
+                                                      "watermark corner on every shot (lh_talk: $WORK/assets/watermark.png)")
     return main(ap.parse_args())
 
 

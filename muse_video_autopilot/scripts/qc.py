@@ -114,6 +114,9 @@ def main():
 
     tos = rep.get("text_on_screen")
     m["text_on_screen"] = tos
+    if rep.get("text_rules") is False:   # lh_talk: running captions only, no key-word texts by design
+        tos = None
+        m["text_on_screen"] = "captions only (style rule)"
     if tos is not None and not TEXT_RANGE[0] <= tos <= TEXT_RANGE[1]:
         (fails if tos < 0.2 or tos > 0.75 else warns).append(f"text on screen {tos:.0%} (aim {TEXT_RANGE[0]:.0%}-{TEXT_RANGE[1]:.0%})")
     seq = rep.get("text_sequence") or []
