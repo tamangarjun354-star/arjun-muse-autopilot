@@ -1,10 +1,10 @@
 # Muse Video Autopilot
 
-> **This copy (13 Dec 2026) lives in Arjun's repo https://github.com/tamangarjun354-star/muse-video-autopilot** (fork of
+> **This copy (19 Dec 2026) lives in Arjun's new repo https://github.com/tamangarjun354-star/arjun-muse-autopilot** for the Muse company automation (one Muse account per channel, run from the Muse Autopilot Master Sheet). It was copied from https://github.com/tamangarjun354-star/muse-video-autopilot, which is left untouched for its other users. Originally a fork of
 > [xazansth/muse-video-autopilot](https://github.com/xazansth/muse-video-autopilot), MIT licence, credit to them). It adds the
 > `folk_celestial` style (slow spiritual story videos, Path of Inspiration look), daily rows Muse adds by itself (`daily_auto`),
 > and a `--no-stock` selftest. `scripts/update.py` updates only from this repo: branch `stable` (tested, used by scheduled runs)
-> or `main` (newest). Send Muse: *"Install the skill from https://github.com/tamangarjun354-star/muse-video-autopilot (folder `muse_video_autopilot`),
+> or `main` (newest). Send Muse: *"Install the skill from https://github.com/tamangarjun354-star/arjun-muse-autopilot (folder `muse_video_autopilot`),
 > then set up video autopilot. No stock video. Don't create the schedule until I approve a test video."*
 
 A skill for [Muse](https://muse.ai) that turns a Google Sheet into finished, professionally edited YouTube videos.
@@ -48,7 +48,7 @@ No sheet template to copy: Muse builds the sheet itself from [sheet_schema.json]
 
 1. **Muse → Settings → Connectors:** connect **Google Drive** and **Google Sheets** (and **Google Docs** if you will paste scripts as Docs: optional, Muse can also read them through Drive).
 2. Send Muse:
-   > Install the skill from https://github.com/tamangarjun354-star/muse-video-autopilot (folder `muse_video_autopilot`), then set up video autopilot. Don't create the schedule until I approve a test video.
+   > Install the skill from https://github.com/tamangarjun354-star/arjun-muse-autopilot (folder `muse_video_autopilot`), then set up video autopilot. Don't create the schedule until I approve a test video.
 3. Muse asks for your keys through **secure links** (they go into Muse's Secure Vault, never into the sheet or chat):
    - **AI33** API key (required: voice, speech-to-text, music)
    - **Pexels** and **Pixabay** API keys (**required**, free: pexels.com/api and pixabay.com/api/docs). They are where the modern stock video comes from: without them videos get only photos and archive film, often unrelated. Setup won't finish without at least one, and the Dashboard warns if they go missing
