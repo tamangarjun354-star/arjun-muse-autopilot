@@ -93,7 +93,8 @@ Options in the row's `Notes` (leave them out unless the user asked: random is wh
    `drive_folder`: download one track to `J/music.mp3` and pass `--music music.mp3`; `none` = no music). It writes
    `out/video.mp4`, `description.txt`, `timestamps.txt` and verifies the video. If it is stopped, run it again: finished
    scenes are kept, and after a change only the changed scenes are drawn again.
-   Measured 20 Dec 2026 on 2 CPUs: 0.7 s of work per second of video (a 73-second video in 51 s).
+   Measured 20 Dec 2026 on 2 CPUs: 0.76 s of work per second of video: 73 seconds in 51 s, a 25-minute test (288 scenes)
+   in 19 minutes, about 500 MB, 2 GB of memory at the end. Not yet measured on Muse: log the `render_seconds` it reports.
 8. **review**: look at 8 frames spread over `out/video.mp4`. `Quality` = `cartoon`. Put the `timestamps.txt` lines in the
    row's `Notes` under a line `timestamps:`.
 9. **upload** = SKILL.md step 9, with this `description.txt` as it is.

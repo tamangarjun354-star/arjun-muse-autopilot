@@ -312,15 +312,18 @@ def seg_name(r, s, cast):
     return "c_" + hashlib.md5(json.dumps([VER, {k: r[k] for k in POOLS + ("seed",)}, s, cast], sort_keys=True).encode()).hexdigest()[:16] + ".mp4"
 
 
+FILMS = {}                                  # one open Film per worker: a 30-minute video has 300+ scenes
+
+
 def draw_scenes(job, idx):
     """one worker: its scenes, each to its own file"""
-    os.environ["OMP_NUM_THREADS"] = "1"; F = Film(job); rd = Path(job) / "render"; n = 0
+    os.environ["OMP_NUM_THREADS"] = "1"; F = FILMS.get(job) or FILMS.setdefault(job, Film(job)); rd = Path(job) / "render"; n = 0
     for i in idx:
         s = F.pl["scenes"][i]; o = rd / seg_name(F.r, dict(s, next=i + 1 < len(F.stages)), F.pl["cast"])
         if o.exists(): continue
         tmp = rd / ("tmp_" + o.name)
         ff = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr0", "-s", "1920x1080", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-tune", "animation",
-                               "-crf", "20", "-g", "150", "-pix_fmt", "yuv420p", "-threads", "1", str(tmp)], stdin=subprocess.PIPE)
+                               "-crf", "20" if F.pl["duration"] < 900 else "22", "-g", "150", "-pix_fmt", "yuv420p", "-threads", "1", str(tmp)], stdin=subprocess.PIPE)
         try:
             for f in range(s["f0"], s["f1"]): ff.stdin.write(F.frame(f).tobytes()); n += 1
             ff.stdin.close()
@@ -426,9 +429,13 @@ def mix_audio(job, r, pl, music, music_db):
         m = pcm(music); m = np.tile(m, math.ceil(total / max(1, len(m)))) / (float(np.sqrt((m ** 2).mean())) + 1e-9)
     else: m = np.zeros(total, np.float32)
     m = np.pad(m[:total], (0, max(0, total - len(m)))).astype(np.float32); n = SR // 100; e = np.sqrt((vo[:total // n * n].reshape(-1, n) ** 2).mean(1)); k = np.ones(22) / 22; e = np.clip(np.convolve(e, k, "same") / .06, 0, 1)
-    duck = np.interp(np.arange(total) / n, np.arange(len(e)), 1 - .42 * e).astype(np.float32); m *= duck * 10 ** (music_db / 20) * .55; fd = min(total, int(1.2 * SR)); m[-fd:] *= np.linspace(1, 0, fd, dtype=np.float32)
-    y = np.tanh((vo + fx * .23 + m) * 1.12); y[-SR // 3:] *= np.linspace(1, 0, SR // 3); o = job / "render" / "mix.wav"
-    with wave.open(str(o), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((np.clip(y, -1, 1) * 32000).astype("<i2").tobytes())
+    g = 10 ** (music_db / 20) * .55
+    for i in range(0, total, SR * 30): j = min(total, i + SR * 30); m[i:j] *= (np.interp(np.arange(i, j) / n, np.arange(len(e)), 1 - .42 * e) * g).astype(np.float32)
+    fd = min(total, int(1.2 * SR)); m[-fd:] *= np.linspace(1, 0, fd, dtype=np.float32)
+    fx *= .23; fx += vo; fx += m; fx *= 1.12; np.tanh(fx, out=fx); fx[-SR // 3:] *= np.linspace(1, 0, SR // 3, dtype=np.float32); np.clip(fx, -1, 1, out=fx); o = job / "render" / "mix.wav"
+    with wave.open(str(o), "wb") as w:            # written in pieces: long videos must not fill the memory
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        for i in range(0, total, SR * 30): w.writeframes((fx[i:i + SR * 30] * 32000).astype("<i2").tobytes())
     if miss: log(f"unknown sounds: {sorted(miss)}")
     return o
 
