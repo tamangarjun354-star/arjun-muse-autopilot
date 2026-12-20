@@ -1,0 +1,64 @@
+{
+  "name": "cartoon_noir",
+  "label": "Cartoon story: black-and-white comic with one red",
+  "description": "Look: black-and-white comic with one red, every time. Story videos (companies, money, history, how things work) told by our own moving cartoon characters: they walk, fall, talk and react while the voice tells the story. Everything is drawn by code: no AI pictures, no stock clips, no credits. 30 ready-made animated scenes, 60 icons, 20 mascots; every video draws its own colours, people, music and transitions. English, Spanish, Hindi, Russian. Made by scripts/cartoon.py: Muse follows references/cartoon.md for these rows INSTEAD of SKILL.md steps 2, 4, 5, 6, 7 and 8.",
+  "engine": "cartoon",
+  "pace": {
+    "min_shot_s": 2,
+    "max_shot_s": 9
+  },
+  "video_share": 1.0,
+  "sources": [],
+  "grade": {
+    "contrast": 1.02,
+    "brightness": 0.0,
+    "saturation": 1.0,
+    "gamma": 1.0,
+    "sepia": 0,
+    "grain": 8,
+    "vignette": 0.75,
+    "extra": ""
+  },
+  "letterbox": 0,
+  "motion": {
+    "zoom": 0.15,
+    "pan": false
+  },
+  "transitions": {
+    "scene": [
+      [
+        "fade",
+        1
+      ]
+    ],
+    "shot": [
+      [
+        "fade",
+        1
+      ]
+    ],
+    "dur": 0.5
+  },
+  "captions_default": "off",
+  "kind_map": {},
+  "gfx": {
+    "font": "Inter.ttf",
+    "size": 72,
+    "color": "#FFFFFF",
+    "caption": {
+      "font": "Inter.ttf"
+    },
+    "title_card": {
+      "font": "Montserrat.ttf"
+    }
+  },
+  "sfx_map": {},
+  "music": {
+    "mood_prompt": "light plucked strings, playful, curious, steady beat, no vocals, not sad, not cinematic",
+    "volume_db": -22
+  },
+  "logo": "",
+  "ai_image_prompt": "not used: cartoon.py draws everything by code",
+  "planner_hint": "Cartoon videos are made by scripts/cartoon.py (references/cartoon.md); this planner is not used.",
+  "layout_hint": "cartoon.py draws its own scenes"
+}
