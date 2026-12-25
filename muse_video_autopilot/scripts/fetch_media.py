@@ -50,6 +50,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import creds  # noqa: E402
+import library  # noqa: E402
 from common import ASSETS_DIR, StepError, download, http, load_style, log, main_wrap, probe, read_json, run, write_json  # noqa: E402
 
 MIN_W = 1280
@@ -261,11 +262,19 @@ def s_nasa(q, want_video):
     return res
 
 
-SOURCES = {"pexels": s_pexels, "pixabay": s_pixabay, "wikimedia": s_wikimedia, "openverse": s_openverse,
+LIB_SKIP = set()   # the channel ledger: library clips this channel already used are not even offered
+
+
+def s_library(q, want_video):
+    """v6.1.0: Arjun's own list of Pexels clips (assets/clip_library), no API request"""
+    return library.search(q, want_video, 40, LIB_SKIP)
+
+
+SOURCES = {"library": s_library, "pexels": s_pexels, "pixabay": s_pixabay, "wikimedia": s_wikimedia, "openverse": s_openverse,
            "archive": s_archive, "nasa": s_nasa}
 
 
-SOURCE_SITE = {"pexels": "pexels.com", "pixabay": "pixabay.com", "wikimedia": "wikimedia.org",
+SOURCE_SITE = {"library": "pexels.com", "pexels": "pexels.com", "pixabay": "pixabay.com", "wikimedia": "wikimedia.org",
                "openverse": "openverse.org", "archive": "archive.org", "nasa": "nasa.gov"}
 PRE_BLOCKED = set()   # sources whose website the run's netcheck found blocked (approval needed)
 
@@ -435,7 +444,9 @@ def existing(media_dir, shot_id):
 # Found in V0009: the same Broadway street-sign clip and the same New York street clip as V0006, two
 # videos on related topics searching similar words. Across a channel that reads as reused footage. Every
 # finished fetch records its clip ids in <work>/used_clips.json; other videos skip them for LEDGER_DAYS.
-LEDGER_DAYS = 120
+# v6.1.0: one Muse account = one channel, and a clip used once in a channel is never used there again
+# (Arjun's rule), so the ledger no longer expires and is never trimmed.
+LEDGER_DAYS = 36500
 
 
 def ledger_path(job):
@@ -456,8 +467,7 @@ def ledger_record(job, manifest):
         cid = v.get("id")
         if cid and not str(cid).startswith(("ai33-", "own", "test-")) and not v.get("filled_from"):
             led[cid] = {"job": me, "t": now}
-    cut = now - 400 * 86400   # keep the file small
-    write_json(ledger_path(job), {k: v for k, v in led.items() if float(v.get("t", 0)) > cut})
+    write_json(ledger_path(job), led)   # v6.1.0: kept for ever (no repeats in a channel)
 
 
 SUBJECT_WINDOW_S = 30.0
@@ -492,13 +502,21 @@ def setup(a):
         want = [x.strip() for x in a.sources.split(",") if x.strip()]
         bad = [x for x in want if x not in SOURCES and x not in ("own", "ai33_image", "muse_image", "muse_video")]
         if bad:
-            raise StepError("fetch", f"unknown source(s) {bad}: use pexels, pixabay, wikimedia, openverse, archive, nasa, own", retry=False)
+            raise StepError("fetch", f"unknown source(s) {bad}: use library, pexels, pixabay, wikimedia, openverse, archive, nasa, own", retry=False)
         order = [x for x in want if x in SOURCES]
+    # v6.1.0: the clip library goes first wherever stock video is wanted; the APIs only fill what it can't
+    if getattr(a, "library", "on") != "off" and "library" not in order and any(s in order for s in ("pexels", "pixabay")):
+        if library.load():
+            order.insert(0, "library")
+    if getattr(a, "library", "on") == "off":
+        order = [s for s in order if s != "library"]
+    LIB_SKIP.clear()
+    LIB_SKIP.update(ledger_ids(job))
     if a.visuals == "stock":
-        order = [s for s in order if s in ("pexels", "pixabay")]
+        order = [s for s in order if s in ("library", "pexels", "pixabay")]
     elif a.visuals == "archive":
         order = [s for s in order if s in ("wikimedia", "openverse", "archive", "nasa")]
-    have_any = [s for s in order if s in ("wikimedia", "openverse", "archive", "nasa") or creds.available(f"custom.{s}")]
+    have_any = [s for s in order if s in ("library", "wikimedia", "openverse", "archive", "nasa") or creds.available(f"custom.{s}")]
     if not have_any and a.visuals not in ("ai33_image", "muse_image", "muse_video") and not (job / "own.json").exists():
         raise StepError("fetch", "no footage source available: add Pexels/Pixabay keys or use visuals=archive", retry=False)
     shots = []
@@ -632,10 +650,10 @@ def mode_candidates(a):
     write_json(job / "candidates.json", table)
     sheets = contact_sheets(job, rows, a.per_shot, prefix="retry" if requery is not None else "sheet")
     empty = [sh["sid"] for sh, c in rows if not c]
-    if not any(s in order for s in ("pexels", "pixabay")) or not any(creds.available(f"custom.{s}") for s in ("pexels", "pixabay")):
+    if "library" not in order and (not any(s in order for s in ("pexels", "pixabay")) or not any(creds.available(f"custom.{s}") for s in ("pexels", "pixabay"))):
         log("WARNING: no Pexels / Pixabay key - candidates are photos and archive film only")
     return {"next": "rank", "sheets": sheets, "shots": len(rows), "shots_without_candidates": empty,
-            "stock_video": any(creds.available(f"custom.{s}") for s in ("pexels", "pixabay")),
+            "stock_video": "library" in order or any(creds.available(f"custom.{s}") for s in ("pexels", "pixabay")),
             "blocked_sources": sorted(BLOCKED), "approval_needed": sorted(PRE_BLOCKED), "picks_file": str(job / "picks.json"), "round": 2 if requery is not None else 1}
 
 
@@ -993,6 +1011,8 @@ def cli():
     ap.add_argument("--picks", default="picks.json")
     ap.add_argument("--requery", help="candidates round 2: JSON {shot_id: [new queries]} for the shots with no good pick")
     ap.add_argument("--ai-images-max", type=int, default=10)
+    ap.add_argument("--library", default="on", choices=["on", "off"],
+                    help="v6.1.0: Arjun's clip library first (Settings clip_library); off = API sources only")
     a = ap.parse_args()
     if not 2 <= a.per_shot <= 6:
         raise StepError("fetch", "--per-shot must be 2-6", retry=False)

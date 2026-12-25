@@ -223,6 +223,9 @@ def main():
     checks = {}
     check("tools", tools, checks)
     check("styles", styles, checks)
+    check("clip_library", lambda: {"clips": len(__import__("library").load()),
+                                   "found_for_test": len(__import__("library").search("calm ocean waves at sunset", True, 5))},
+          checks, required=False)   # v6.1.0: Arjun's clip library (no API requests)
     check("music_gen", lambda: __import__("numpy").__version__, checks, required=False)   # the free music fallback
     check("hevc", lambda: __import__("fit_size").has_encoder("libx265") or "absent: long videos fit in H.264",
           checks, required=False)

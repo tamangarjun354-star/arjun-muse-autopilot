@@ -22,7 +22,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 | `Script File`, `Video Link`, `Folder Link`, `Duration`, `Updated At` | Muse | Results. |
 | `Quality` | Muse | The quality report's score (0-100) and, below 80, what failed (qc.py). |
 | `Notes` | you | Extra instructions for this video (angle, facts to include, things to avoid). |
-| `Sources` | you | Exactly where footage may come from, a comma list: `pexels`, `pixabay`, `wikimedia` (photos and videos), `openverse` (openly licensed photos from Flickr, museums and more), `archive`, `nasa`, `own`, `ai33_image`. Only public domain, CC0 and CC BY material is ever used (never CC BY-SA or NC). Examples: real footage only = `pexels,pixabay,wikimedia,openverse,archive,nasa,own`; only your clips = `own`; real + AI for gaps = `pexels,pixabay,wikimedia,ai33_image`. Blank means `default_sources`, then `Visuals`. With `ai33_image` in the list, a shot with no good real footage gets an AI33 picture instead of a weak clip. |
+| `Sources` | you | Exactly where footage may come from, a comma list: `pexels`, `pixabay`, `wikimedia` (photos and videos), `openverse` (openly licensed photos from Flickr, museums and more), `archive`, `nasa`, `own`, `ai33_image`, `library` (Arjun's clip library in the skill: no API requests; with Settings `clip_library` = `on` it goes first by itself). Only public domain, CC0 and CC BY material is ever used (never CC BY-SA or NC). Examples: real footage only = `pexels,pixabay,wikimedia,openverse,archive,nasa,own`; only your clips = `own`; real + AI for gaps = `pexels,pixabay,wikimedia,ai33_image`. Blank means `default_sources`, then `Visuals`. With `ai33_image` in the list, a shot with no good real footage gets an AI33 picture instead of a weak clip. |
 | `Footage Links` | you | Your own or licensed clips for this video, one link per line: Google Drive files or folders, or direct links to files you have the rights to. Muse cuts them into pieces and uses the ones that fit first. YouTube links are skipped (YouTube's terms forbid downloading): upload the file to Drive instead. |
 
 ### The four input cases
@@ -60,3 +60,6 @@ Refreshed from `styles/*.json` at Setup and after every update (`documentary`, `
 
 ## Tab `Log`: `Time | ID | Title | Step | Result | Message`
 One line per finished step, error, update and run summary.
+
+## Tab `Used Clips`: `Clip ID | Video ID | Source | Date`
+One row per stock clip a finished video used (written at step 10 from `library.py record`). It is the readable copy of `$WORK/used_clips.json`, the channel ledger: a clip listed here is never used in this channel again. If the workspace is lost, R1 step 4b puts it back from this tab. Never edit or delete rows by hand.

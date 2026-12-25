@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "spreadsheet_title": "Video Autopilot",
   "tabs": {
     "Videos": {
@@ -185,6 +185,11 @@
           "default_sources",
           "",
           "blank = from Visuals. Or a comma list of: pexels, pixabay, wikimedia, openverse, archive, nasa, own, ai33_image. Real footage only: pexels,pixabay,wikimedia,openverse,archive,nasa,own. Own clips only: own"
+        ],
+        [
+          "clip_library",
+          "on",
+          "on: footage comes first from the clip library in the skill (Arjun's list of 100,000 Pexels clips, no API requests); Pexels/Pixabay only fill shots it can't. A clip used once in this channel is never used again (used_clips.json + the Used Clips tab) | off: API sources only"
         ],
         [
           "music_volume_db",
@@ -439,6 +444,26 @@
         },
         {
           "name": "Message"
+        }
+      ]
+    },
+    "Used Clips": {
+      "columns": [
+        {
+          "name": "Clip ID",
+          "who": "muse"
+        },
+        {
+          "name": "Video ID",
+          "who": "muse"
+        },
+        {
+          "name": "Source",
+          "who": "muse"
+        },
+        {
+          "name": "Date",
+          "who": "muse"
         }
       ]
     }
