@@ -263,11 +263,15 @@ def s_nasa(q, want_video):
 
 
 LIB_SKIP = set()   # the channel ledger: library clips this channel already used are not even offered
+LIB_BAN = set()    # v6.2.0: the style's library_ban words: clips whose title or category has one are never offered
 
 
 def s_library(q, want_video):
     """v6.1.0: Arjun's own list of Pexels clips (assets/clip_library), no API request"""
-    return library.search(q, want_video, 40, LIB_SKIP)
+    res = library.search(q, want_video, 80 if LIB_BAN else 40, LIB_SKIP)
+    if LIB_BAN:
+        res = [c for c in res if not (library.tokens(f"{c.get('title', '')} {c.get('library', '')}") & LIB_BAN)][:40]
+    return res
 
 
 SOURCES = {"library": s_library, "pexels": s_pexels, "pixabay": s_pixabay, "wikimedia": s_wikimedia, "openverse": s_openverse,
@@ -512,6 +516,8 @@ def setup(a):
         order = [s for s in order if s != "library"]
     LIB_SKIP.clear()
     LIB_SKIP.update(ledger_ids(job))
+    LIB_BAN.clear()
+    LIB_BAN.update(library.tokens(" ".join(style.get("library_ban") or [])))
     if a.visuals == "stock":
         order = [s for s in order if s in ("library", "pexels", "pixabay")]
     elif a.visuals == "archive":
