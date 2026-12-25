@@ -398,6 +398,14 @@
           "<balance at the last preflight>"
         ],
         [
+          "Muse credits",
+          "<what Muse's own usage page or limit message shows at the end of the run, with the time; 'not visible' if Muse cannot see it>"
+        ],
+        [
+          "Pexels / Pixabay left",
+          "<requests left this hour and month if known, or 'library only'>"
+        ],
+        [
           "Skill version",
           "<short sha> (auto-update on/off)"
         ],
