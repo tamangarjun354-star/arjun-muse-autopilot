@@ -1,0 +1,513 @@
+{
+ "name": "lamplight",
+ "label": "Lamplight (true history + faith, warm sepia pictures)",
+ "description": "True-history-and-faith talks (Nikola Tesla's real life and writings, with Scripture) in a warm lamp-gold sepia look: 100% AI pictures made like 1890s-1940s photographs and Bible-era paintings, one new picture every 6-10 s with a slow push-in, soft film grain and a deep vignette. No word-by-word captions: only a short uppercase key line now and then, a typewriter place/year label, a serif quote card with a thin gold rule, and chapter cards. Built for channel CH-004 Tesla's Lamplight (26 Dec 2026).",
+ "pace": {
+  "min_shot_s": 6.0,
+  "max_shot_s": 9.5
+ },
+ "video_share": 0.0,
+ "sources": [],
+ "grade": {
+  "contrast": 1.12,
+  "brightness": -0.03,
+  "saturation": 0.45,
+  "gamma": 0.98,
+  "sepia": 0.55,
+  "grain": 8,
+  "vignette": 0.5,
+  "extra": "colorbalance=rs=0.06:gs=0.02:bs=-0.07:rm=0.04:bm=-0.05"
+ },
+ "letterbox": 0,
+ "motion": {
+  "zoom": 0.05,
+  "pan": false
+ },
+ "transitions": {
+  "scene": [
+   [
+    "fade",
+    5
+   ],
+   [
+    "cut",
+    1
+   ]
+  ],
+  "shot": [
+   [
+    "fade",
+    4
+   ],
+   [
+    "cut",
+    2
+   ]
+  ],
+  "dur": 0.7
+ },
+ "leak_palette": [
+  [
+   255,
+   206,
+   140
+  ],
+  [
+   250,
+   190,
+   110
+  ]
+ ],
+ "captions_default": "keywords",
+ "intro": {
+  "dur": 0.0,
+  "sub": ""
+ },
+ "chapter_dur": 3.5,
+ "kind_map": {
+  "year": "date_stamp",
+  "date": "date_stamp",
+  "place": "date_stamp",
+  "name": "lower_third",
+  "number": "counter",
+  "keyword": "slide_up",
+  "fact": "highlight",
+  "quote": "quote"
+ },
+ "gfx": {
+  "font": "BebasNeue-Regular.ttf",
+  "weight": "Regular",
+  "size": 88,
+  "color": "#F4E9D4",
+  "accent": "#D9B26A",
+  "uppercase": true,
+  "shadow": {
+   "blur": 16,
+   "offset": [
+    0,
+    6
+   ],
+   "alpha": 0.8
+  },
+  "position": "lower_center",
+  "show_s": 3.0,
+  "in_s": 0.5,
+  "out_s": 0.4,
+  "positions": {
+   "slide_up": "lower_center",
+   "highlight": "lower_center",
+   "pop": "lower_center",
+   "date_stamp": "top_left",
+   "typewriter": "top_left",
+   "counter": "center"
+  },
+  "stamp_font": "IBMPlexMono-Medium.ttf",
+  "stamp_box": {
+   "color": "#000000",
+   "alpha": 0.0,
+   "radius": 0,
+   "pad": [
+    10,
+    6
+   ]
+  },
+  "lower_third": {
+   "font": "Inter.ttf",
+   "weight": "ExtraBold",
+   "size": 56,
+   "bar": "#1A1410",
+   "bar_alpha": 0.9,
+   "color": "#FFFFFF",
+   "sub_font": "Inter.ttf",
+   "sub_weight": "Medium",
+   "sub_size": 34,
+   "sub_color": "#E0A526"
+  },
+  "caption": {
+   "font": "Montserrat.ttf",
+   "weight": "ExtraBold",
+   "size": 70,
+   "color": "#FFFFFF",
+   "hl_color": "#F2A93B",
+   "box": null,
+   "max_words": 7,
+   "stroke": 0,
+   "name": "K01",
+   "label": "K01 Montserrat bottom amber",
+   "uppercase": false,
+   "hl_colors": [
+    "#F2A93B"
+   ],
+   "hl_box": null,
+   "dim_future": false,
+   "stroke_color": "#000000",
+   "soft_shadow": {
+    "blur": 8,
+    "alpha": 0.95,
+    "offset": [
+     0,
+     3
+    ],
+    "spread": 4
+   },
+   "box_w": 0.8,
+   "pos": "bottom"
+  },
+  "title_card": {
+   "font": "Oswald.ttf",
+   "weight": "Bold",
+   "size": 112,
+   "uppercase": true,
+   "dim_alpha": 0.55,
+   "sub_font": "Inter.ttf",
+   "sub_size": 36
+  },
+  "quote": {
+   "font": "PlayfairDisplay-Italic.ttf",
+   "weight": "Regular",
+   "size": 56,
+   "card": "#0E0B08",
+   "card_alpha": 0.86
+  },
+  "layout": {
+   "display_font": "Oswald.ttf",
+   "body_font": "Inter.ttf"
+  }
+ },
+ "sfx_map": {
+  "light_leak": [
+   "whoosh_soft",
+   -14
+  ],
+  "film_burn": [
+   "whoosh_soft",
+   -14
+  ],
+  "whip": [
+   "whoosh",
+   -12
+  ],
+  "zoom_punch": [
+   "hit",
+   -15
+  ],
+  "text_date_stamp": [
+   "type",
+   -18
+  ],
+  "text_lower_third": [
+   "swipe",
+   -16
+  ],
+  "text_counter": [
+   "tick",
+   -16
+  ],
+  "text_slide_up": [
+   "swipe",
+   -18
+  ],
+  "text_highlight": [
+   "swipe",
+   -17
+  ],
+  "text_quote": [
+   "paper",
+   -15
+  ],
+  "text_title": [
+   "riser",
+   -11
+  ],
+  "text_chapter": [
+   "hit_soft",
+   -10
+  ],
+  "text_list_item": [
+   "hit_soft",
+   -14
+  ],
+  "text_stat": [
+   "tick",
+   -15
+  ]
+ },
+ "music": {
+  "mood_prompt": "slow warm reflective ambient, soft felt piano and gentle low strings, quiet hope, steady, not cinematic trailer, not sad, no harmonium, no vocals",
+  "volume_db": -24
+ },
+ "layout_hint": "Mostly full pictures. Use these where the words ask for them, never on a timer: date_stamp (typewriter place and year, top left, whenever the story names a place or a year), quote (Tesla's real line or a Bible verse with its reference, centred serif on dark with a thin gold rule, 1 every 4-6 minutes), chapter cards (bold condensed title on a dark left half, a framed picture on the right) at each new chapter, bullets only for the 3 steps near the end. frame only for a REAL public-domain photo of Tesla or a real document (at most 2). No split, chart, map or stock clips.",
+ "planner_hint": "Narrator telling the true story of Nikola Tesla to one listener, mixed with Scripture. Pictures: 100% muse_image. Story parts: 1890s-1940s photographs look (New York streets, hotel rooms, laboratories with coils and lamps, a village house beside a church in Lika, pigeons, letters, candle light, train stations), people only from behind, in shadow or small in the frame. Scripture parts: Bible-era scenes painted like old oil paintings (a garden at night, an empty tomb at dawn, a woman weeping, a lamp in a window). Never an AI face that claims to be Tesla or a real person; an older inventor seen from behind is fine. Objects in close-up between scenes (a water glass, a magnifying glass, a coil diagram, a pocket watch). One new picture every 6-10 s; never the same subject 3 times in a row. pacing: slow-medium. structure: story_with_lessons.",
+ "ai_image_prompt": "Warm lamp-gold sepia photograph or old oil painting, 1890s-1940s or Bible-era, low soft light, deep shadows, film grain, cinematic but quiet, one clear subject, no text, no letters, no logos, no famous person's face, style: ",
+ "variety": {
+  "_note": "lamplight: these pools only. caption_sets: keywords only (short uppercase lines).",
+  "grades": [
+   {
+    "name": "lamp_gold",
+    "contrast": 1.12,
+    "brightness": -0.03,
+    "saturation": 0.45,
+    "gamma": 0.98,
+    "sepia": 0.55,
+    "extra": "colorbalance=rs=0.06:gs=0.02:bs=-0.07"
+   },
+   {
+    "name": "candle_sepia",
+    "contrast": 1.1,
+    "brightness": -0.04,
+    "saturation": 0.35,
+    "gamma": 0.97,
+    "sepia": 0.65,
+    "extra": "colorbalance=rs=0.08:bs=-0.08"
+   },
+   {
+    "name": "dusk_brown",
+    "contrast": 1.14,
+    "brightness": -0.05,
+    "saturation": 0.5,
+    "gamma": 0.96,
+    "sepia": 0.45,
+    "extra": "colorbalance=rs=0.05:gs=0.01:bs=-0.06:rh=0.03:bh=-0.03"
+   }
+  ],
+  "texture": [
+   {
+    "name": "soft_film",
+    "grain": 8,
+    "vignette": 0.5
+   },
+   {
+    "name": "deep_vignette",
+    "grain": 9,
+    "vignette": 0.58
+   }
+  ],
+  "transitions": [
+   {
+    "name": "slow_fade",
+    "scene": [
+     [
+      "fade",
+      5
+     ],
+     [
+      "cut",
+      1
+     ]
+    ],
+    "shot": [
+     [
+      "fade",
+      4
+     ],
+     [
+      "cut",
+      2
+     ]
+    ],
+    "dur": 0.7
+   },
+   {
+    "name": "lamp_dip",
+    "scene": [
+     [
+      "fade",
+      4
+     ],
+     [
+      "light_leak",
+      1
+     ]
+    ],
+    "shot": [
+     [
+      "fade",
+      3
+     ],
+     [
+      "cut",
+      3
+     ]
+    ],
+    "dur": 0.6
+   }
+  ],
+  "treatments": {
+   "still": [
+    [
+     "kenburns",
+     4
+    ],
+    [
+     "archive_print",
+     1
+    ]
+   ],
+   "video": [
+    [
+     "plain",
+     1
+    ]
+   ],
+   "aerial_video": [
+    [
+     "plain",
+     1
+    ]
+   ],
+   "archive_film": [
+    [
+     "newsreel",
+     1
+    ]
+   ]
+  },
+  "pacing": [
+   {
+    "name": "slow"
+   },
+   {
+    "name": "medium"
+   }
+  ],
+  "music_moods": [
+   {
+    "name": "lamp_hope",
+    "prompt": "slow warm reflective ambient, soft felt piano and gentle low strings, quiet hope, no vocals, no harmonium, not sad"
+   },
+   {
+    "name": "evening_hymn_air",
+    "prompt": "calm evening ambience, warm organ-like pad very low, soft piano notes, peaceful and steady, no vocals, not church choir, no harmonium, not sad"
+   }
+  ],
+  "caption_sets": [
+   {
+    "weight": "Regular",
+    "size": 62,
+    "uppercase": true,
+    "color": "#F4E9D4",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 8,
+     "alpha": 0.95,
+     "offset": [
+      0,
+      3
+     ],
+     "spread": 4
+    },
+    "max_words": 6,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "L01",
+    "label": "L01 BebasNeue-Regular keyword gold",
+    "font": "BebasNeue-Regular.ttf",
+    "hl_color": "#D9B26A",
+    "hl_colors": [
+     "#D9B26A"
+    ]
+   },
+   {
+    "weight": "Regular",
+    "size": 62,
+    "uppercase": true,
+    "color": "#F4E9D4",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 8,
+     "alpha": 0.95,
+     "offset": [
+      0,
+      3
+     ],
+     "spread": 4
+    },
+    "max_words": 6,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "L02",
+    "label": "L02 Oswald keyword gold",
+    "font": "Oswald.ttf",
+    "hl_color": "#E3C27E",
+    "hl_colors": [
+     "#E3C27E"
+    ]
+   },
+   {
+    "weight": "Regular",
+    "size": 62,
+    "uppercase": true,
+    "color": "#F4E9D4",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 8,
+     "alpha": 0.95,
+     "offset": [
+      0,
+      3
+     ],
+     "spread": 4
+    },
+    "max_words": 6,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "L03",
+    "label": "L03 Anton-Regular keyword gold",
+    "font": "Anton-Regular.ttf",
+    "hl_color": "#CFA55B",
+    "hl_colors": [
+     "#CFA55B"
+    ]
+   },
+   {
+    "weight": "Regular",
+    "size": 62,
+    "uppercase": true,
+    "color": "#F4E9D4",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 8,
+     "alpha": 0.95,
+     "offset": [
+      0,
+      3
+     ],
+     "spread": 4
+    },
+    "max_words": 6,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "L04",
+    "label": "L04 RobotoCondensed-ExtraBold keyword gold",
+    "font": "RobotoCondensed-ExtraBold.ttf",
+    "hl_color": "#E8CF96",
+    "hl_colors": [
+     "#E8CF96"
+    ]
+   }
+  ]
+ },
+ "max_plain_s": 20,
+ "watermark": {
+  "pos": "bottom_right",
+  "width": 200,
+  "alpha": 0.8,
+  "margin": 36
+ }
+}
