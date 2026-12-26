@@ -615,5 +615,15 @@
   "instruction",
   "istanbul",
   "park"
- ]
+ ],
+ "thumbnail": {
+  "font": "BebasNeue-Regular.ttf",
+  "color": "#F4E9D4",
+  "accent": "#D9B26A",
+  "side": "left",
+  "shade": 0.6,
+  "lines": 3,
+  "upper": true,
+  "prompt": "warm sepia 1890s photograph, night or dusk, one strong subject on the RIGHT half (a man seen only from behind, a lamp, a church, a sky of light), the LEFT half calm and dark for big text, no face, never Tesla's face, no text, no letters"
+ }
 }

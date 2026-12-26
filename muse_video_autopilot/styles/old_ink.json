@@ -590,5 +590,15 @@
   "width": 240,
   "alpha": 0.85,
   "margin": 36
+ },
+ "thumbnail": {
+  "font": "BebasNeue-Regular.ttf",
+  "color": "#F3EBDD",
+  "accent": "#C9A45C",
+  "side": "left",
+  "shade": 0.62,
+  "lines": 3,
+  "upper": true,
+  "prompt": "the author's REAL public-domain photograph (black and white, from Wikimedia Commons or an archive) on the RIGHT half; if none is found, an old fountain pen on an open book on aged paper. LEFT half plain and dark for big text. Never an AI face of a real person, no text, no letters"
  }
 }
