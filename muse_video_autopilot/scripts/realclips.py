@@ -42,6 +42,8 @@ AENC = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 MARK = re.compile(r"^\s*\[\s*CLIP\s*(\d+)\s*\]\s*$", re.I | re.M)
 CREDIT_SECONDS = 4.0
 MIN_LEN, MAX_LEN = 3.0, 20.0
+ENTRIES = ("cut", "dip", "push", "freeze")   # how a clip comes in
+FREEZE = 0.5
 
 
 # ---------- the cell ----------
@@ -234,9 +236,6 @@ def fetch(a):
         vf = (f"[0:v]fps={FPS},split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
               f"boxblur=24:2,eq=brightness=-0.08[bg];[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];"
               f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,trim=0:{dur:.3f},setpts=PTS-STARTPTS")
-        cf = credit_filter(c)
-        if cf:
-            vf += "," + cf
         vf += "[v]"
         af = (f"[0:a]atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,"
               f"afade=t=in:d=0.06,afade=t=out:st={max(0, dur - 0.08):.3f}:d=0.08[a]")
@@ -317,24 +316,54 @@ def splice(a):
     cuts, timing = cut_times(job, clips)
     if cuts[-1]["cut"] >= base["duration"] - 1:
         raise StepError("realclips", "the last clip falls after the end of the video", retry=False)
+    # how each clip comes in: varied per video and never the same twice in a row (no template look)
+    import random
+    rnd = random.Random(job.resolve().name + "|entries")
+    modes, last = [], None
+    for _ in clips:
+        m = rnd.choice([x for x in ENTRIES if x != last])
+        modes.append(m)
+        last = m
     # pieces: main[0,c1] clip1 main[c1,c2] clip2 ... main[cn,end]
     edges = [0.0] + [x["cut"] for x in cuts] + [base["duration"]]
-    fc, labels = [], []
+    fc, labels, extra = [], [], 0.0
     for i in range(len(edges) - 1):
         s, e = edges[i], edges[i + 1]
-        fi = []
+        into = modes[i] if i < len(files) else None        # how the clip after this piece comes in
+        back = modes[i - 1] if i > 0 else None              # how the clip before this piece came in
+        fi, vfx = [], []
         if i > 0:
             fi.append("afade=t=in:d=0.12")
-        if i < len(edges) - 2:
+        if into:
             fi.append(f"afade=t=out:st={max(0, e - s - 0.12):.3f}:d=0.12")
+        if back == "dip":
+            vfx.append("fade=t=in:st=0:d=0.25")
+        if into == "dip":
+            vfx.append(f"fade=t=out:st={max(0, e - s - 0.25):.3f}:d=0.25")
+        if into == "freeze":   # the picture holds for half a second, the voice has stopped, then the speaker
+            vfx.append(f"tpad=stop_mode=clone:stop_duration={FREEZE}")
+            fi.append(f"apad=pad_dur={FREEZE}")
+            extra += FREEZE
+        vx = ("," + ",".join(vfx)) if vfx else ""
         af = ("," + ",".join(fi)) if fi else ""
-        fc.append(f"[0:v]trim=start={s:.3f}:end={e:.3f},setpts=PTS-STARTPTS,fps={FPS},setsar=1[v{i}]")
+        fc.append(f"[0:v]trim=start={s:.3f}:end={e:.3f},setpts=PTS-STARTPTS,fps={FPS},setsar=1{vx}[v{i}]")
         fc.append(f"[0:a]atrim=start={s:.3f}:end={e:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
                   f"aformat=channel_layouts=stereo{af}[a{i}]")
         labels.append(f"[v{i}][a{i}]")
-        if i < len(files):
+        if into:
             k = i + 1
-            fc.append(f"[{k}:v]setpts=PTS-STARTPTS,fps={FPS},setsar=1[cv{i}]")
+            cdur = probe(files[i])["duration"]
+            cv = [f"[{k}:v]setpts=PTS-STARTPTS,fps={FPS},setsar=1"]
+            if into == "push":   # slow push-in over the first 1.2 s
+                cv.append(f"zoompan=z='if(lte(on,36),1.07-0.07*on/36,1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+                          f":d=1:s={W}x{H}:fps={FPS}")
+            if into == "dip":
+                cv.append("fade=t=in:st=0:d=0.25")
+                cv.append(f"fade=t=out:st={max(0, cdur - 0.2):.3f}:d=0.2")
+            crf = credit_filter(clips[i])
+            if crf:
+                cv.append(crf)
+            fc.append(",".join(cv) + f"[cv{i}]")
             fc.append(f"[{k}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo[ca{i}]")
             labels.append(f"[cv{i}][ca{i}]")
     fc.append("".join(labels) + f"concat=n={len(labels)}:v=1:a=1[v][a]")
@@ -344,7 +373,7 @@ def splice(a):
         inputs += ["-i", str(f)]
     run(["ffmpeg", "-y", "-v", "error"] + inputs + ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]"]
         + ENC + AENC + ["-movflags", "+faststart", str(tmp)], "realclips", timeout=6 * 3600)
-    want = base["duration"] + sum(probe(f)["duration"] for f in files)
+    want = base["duration"] + sum(probe(f)["duration"] for f in files) + extra
     got = probe(tmp)
     if abs(got["duration"] - want) > 1.0 or got["width"] != W or got["height"] != H or not got["has_audio"]:
         raise StepError("realclips", f"spliced video is wrong: {got['duration']:.1f} s (want {want:.1f}), "
@@ -360,10 +389,12 @@ def splice(a):
         cr.write_text(old.rstrip() + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
     # where each clip now sits in the final video (for the frame check)
     pos, shift = [], 0.0
-    for c, x, f in zip(clips, cuts, files):
+    for c, x, f, m in zip(clips, cuts, files, modes):
         dur = probe(f)["duration"]
+        if m == "freeze":
+            shift += FREEZE
         pos.append({"n": c["n"], "at": round(x["cut"] + shift, 2), "seconds": round(dur, 2), "cut_in_voice": x["cut"],
-                    "cut_on_pause": x["pause"]})
+                    "cut_on_pause": x["pause"], "entry": m})
         shift += dur
     write_json(job / "state" / "splice.json", {"timing": timing, "clips": pos})
     return {"duration": round(got["duration"], 2), "clips": pos, "timing": timing,
