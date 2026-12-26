@@ -106,7 +106,14 @@ def norm_voice(v):
 def preflight(a):
     if not a.voice or not a.voice.startswith(PREFIXES):
         raise StepError("voice", f"voice id '{a.voice}' must start with one of: {', '.join(PREFIXES)}", retry=False)
-    api("/v1/health-check", "health")
+    try:
+        api("/v1/health-check", "health")
+    except StepError as e:
+        # seen live 2026-12-26: AI33 answered 404 on /v1/health-check while credits and TTS worked.
+        # Only a missing endpoint is skipped; a bad key (401/403) still stops here or on /v1/credits.
+        if "HTTP 404" not in e.msg:
+            raise
+        log("health-check endpoint gone (404); checking the key with /v1/credits instead")
     credits = api("/v1/credits", "credits")
     provider = a.voice.split("_", 1)[0]
     bare = a.voice.split("_", 1)[1]

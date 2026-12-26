@@ -178,8 +178,8 @@ def text_effects():
 
 
 def live(checks, no_stock=False):
-    check("ai33", lambda: (http("https://api.ai33.pro/v1/health-check", "ai33", auth="custom.ai33"),
-                           http("https://api.ai33.pro/v1/credits", "ai33", auth="custom.ai33"))[1], checks, required=True)
+    # /v1/credits proves the API is up and the key works; /v1/health-check answered 404 on 2026-12-26
+    check("ai33", lambda: http("https://api.ai33.pro/v1/credits", "ai33", auth="custom.ai33"), checks, required=True)
     def stock():   # required: without a Pexels or Pixabay key a video gets photos only (found on a new account)
         ok = [k for k in ("pexels", "pixabay") if checks.get(k, {}).get("ok")]
         if not ok:

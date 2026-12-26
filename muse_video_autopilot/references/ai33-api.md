@@ -7,7 +7,7 @@ Source: the AI33 API documentation the user pasted on 2026-11-28. TTS result fie
 - The key lives only in Muse's Secure Vault (connector `custom.ai33`), never in the sheet, a file or chat.
 
 ## Health and credits (preflight)
-- `GET /v1/health-check`: the API is up and the key works
+- `GET /v1/health-check`: was the up-check; answered 404 on 2026-12-26 (credits and TTS still worked), so preflight now skips it on 404 and relies on `/v1/credits`
 - `GET /v1/credits`: remaining credits. Stop before starting a video if the balance is too low
 
 ## Voices

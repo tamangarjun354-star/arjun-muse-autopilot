@@ -31,7 +31,7 @@ WORK = Path.home() / "workspace" / "video-autopilot"
 
 # (site to allow, a URL on it that answers quickly, what it is for)
 SITES = [
-    ("ai33.pro", "https://api.ai33.pro/v1/health-check", "AI33 voice, speech-to-text, music (API)"),
+    ("ai33.pro", "https://api.ai33.pro/v1/credits", "AI33 voice, speech-to-text, music (API)"),
     ("ai33.pro", "https://cdn.ai33.pro/", "AI33 audio downloads"),
     ("pexels.com", "https://api.pexels.com/", "Pexels search"),
     ("pexels.com", "https://videos.pexels.com/", "Pexels video files"),
