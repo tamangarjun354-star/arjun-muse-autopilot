@@ -24,6 +24,7 @@ One Google Sheet controls everything. **`sheet_schema.json` is the exact definit
 | `Notes` | you | Extra instructions for this video (angle, facts to include, things to avoid). |
 | `Sources` | you | Exactly where footage may come from, a comma list: `pexels`, `pixabay`, `wikimedia` (photos and videos), `openverse` (openly licensed photos from Flickr, museums and more), `archive`, `nasa`, `own`, `ai33_image`, `library` (Arjun's clip library in the skill: no API requests; with Settings `clip_library` = `on` it goes first by itself). Only public domain, CC0 and CC BY material is ever used (never CC BY-SA or NC). Examples: real footage only = `pexels,pixabay,wikimedia,openverse,archive,nasa,own`; only your clips = `own`; real + AI for gaps = `pexels,pixabay,wikimedia,ai33_image`. Blank means `default_sources`, then `Visuals`. With `ai33_image` in the list, a shot with no good real footage gets an AI33 picture instead of a weak clip. |
 | `Footage Links` | you | Your own or licensed clips for this video, one link per line: Google Drive files or folders, or direct links to files you have the rights to. Muse cuts them into pieces and uses the ones that fit first. YouTube links are skipped (YouTube's terms forbid downloading): upload the file to Drive instead. |
+| `Real Clips` | Claude | Only read when Settings `real_clips` = `on`. Short credited segments of a real speaker, one per line: `CLIP1 | <video link> | 10:20.6-10:28.8 | <speaker> | <source>` (3-20 s each). The script has a line `[CLIP1]` where it plays. Muse cuts only that segment (720p or better), shows the name and source on screen for 4 s, and cuts it into the video at the pause after the sentence before the marker (scripts/realclips.py). Never chosen or changed by Muse. |
 
 ### The four input cases
 | Script | Audio | What happens |
@@ -47,6 +48,7 @@ Every key, its default and its meaning are in `sheet_schema.json`. The main ones
 - **Sound:** `music_folder`, `music_volume_db`, `sfx_source` (`ai33` or `builtin`), `sfx_volume_db` (default -6), `sfx_density` (`low` default, `medium`, `high`)
 - **Editing:** `intro_card`, `chapter_cards`, `watermark_link` (the channel logo PNG; used by styles that show a logo, e.g. `lh_talk`), `footage_ranking`, `candidates_per_shot`
 - **Limits:** `max_videos_per_run`, `ai_images_max_per_video`
+- **Real clips:** `real_clips` (`off` default; `on` only on the Muse sheets of the channels Arjun allowed: Mentors Explained, Hay's Mirror)
 - **Big videos:** `pc_relay` (`off` default; `on` = videos over 1 GB are uploaded in pieces and joined back to full size by your always-on PC, see `pc_relay/README.md` on GitHub)
 - **Script:** `language`, `channel_notes`
 - **Upkeep:** `auto_update`, `update_channel` (`stable`: only versions proven by a real test video; `main`: the newest, untested work)

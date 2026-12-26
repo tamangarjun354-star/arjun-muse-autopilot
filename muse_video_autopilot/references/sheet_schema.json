@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "spreadsheet_title": "Video Autopilot",
   "tabs": {
     "Videos": {
@@ -135,6 +135,10 @@
         {
           "name": "Quality",
           "who": "muse"
+        },
+        {
+          "name": "Real Clips",
+          "who": "user"
         }
       ]
     },
@@ -335,6 +339,11 @@
           "schema_version",
           "3",
           "managed"
+        ],
+        [
+          "real_clips",
+          "off",
+          "on = this channel may cut short credited YouTube segments from the row's Real Clips cell (only channels Arjun allowed: Mentors Explained, Hay's Mirror). off = Real Clips is ignored"
         ]
       ]
     },
