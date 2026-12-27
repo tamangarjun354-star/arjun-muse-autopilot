@@ -567,16 +567,19 @@ def music_plan(tracks, tl, dur):
     return [(t, a, b) for t, a, b in zip(tracks, starts, ends)]
 
 
-def mix_audio(job, style, music, sfx_wav, music_db=None, tl=None):
-    out = job / "render" / "audio.m4a"
-    dur = probe(job / "voice.mp3")["duration"]
-    inputs = ["-i", str(job / "voice.mp3")]
+def mix_audio(job, style, music, sfx_wav, music_db=None, tl=None, voice=None, out=None):
+    """voice + music bed (ducked under the voice) + sound effects. realclips.py calls it again with the
+    voice track that has the real clips in it, so the music keeps playing under the speaker too."""
+    voice = Path(voice) if voice else job / "voice.mp3"
+    out = Path(out) if out else job / "render" / "audio.m4a"
+    dur = probe(voice)["duration"]
+    inputs = ["-i", str(voice)]
     fc = ["[0:a]aresample=48000,aformat=channel_layouts=stereo,asplit=3[v1][v2][v3]"]
     mix = ["[v2]"]
     n = 1
     if music:
         tracks = music if isinstance(music, list) else [music]
-        v_lufs = loudness(job / "voice.mp3")
+        v_lufs = loudness(voice)
         parts = []
         for k, (trk, a0, a1) in enumerate(music_plan(tracks, tl or {"scenes": []}, dur)):
             if music_db is not None:
@@ -1205,6 +1208,9 @@ def main(a):
         if ev:
             sfx_wav = fx.build_sfx_track(ev, lib, tl["duration"], rdir / "sfx.wav", rdir / "sfx_tmp")
     audio = mix_audio(job, style, music, sfx_wav, a.music_db, tl)
+    # what the sound was made from, so realclips.py can make it again around the real clips
+    write_json(rdir / "audio_inputs.json", {"style": a.style, "music": [str(m_) for m_ in (music or [])],
+                                           "music_db": a.music_db, "sfx": str(sfx_wav) if sfx_wav else None})
 
     out = job / "out"
     out.mkdir(exist_ok=True)

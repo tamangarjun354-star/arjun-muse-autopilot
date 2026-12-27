@@ -42,6 +42,8 @@ AENC = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 MARK = re.compile(r"^\s*\[\s*CLIP\s*(\d+)\s*\]\s*$", re.I | re.M)
 CREDIT_SECONDS = 4.0
 MIN_LEN, MAX_LEN = 3.0, 20.0
+FIRST_CLIP_WORDS = 200   # the real voice must come in the first minute or so (Arjun, 27 Dec)
+PAD = 0.8   # seconds downloaded before and after each clip, so the cut can move to a pause
 ENTRIES = ("cut", "dip", "push", "freeze")   # how a clip comes in
 FREEZE = 0.5
 
@@ -126,6 +128,10 @@ def prepare(a):
         if c["word_index"] in (0, total):
             raise StepError("realclips", f"[CLIP{c['n']}] is at the very start or end of the script: put it between two sentences",
                             retry=False)
+    if order[0]["word_index"] > FIRST_CLIP_WORDS:
+        raise StepError("realclips", f"the first clip comes after {order[0]['word_index']} words: put a [CLIP] in the "
+                                     f"first {FIRST_CLIP_WORDS} words (about the first minute), viewers need the real "
+                                     "voice early", retry=False)
     secs = sum(c["end"] - c["start"] for c in order)
     write_json(job / "clips.json", {"clips": order, "script_words": total})
     return {"clips": len(order), "clip_seconds": round(secs, 1), "script_words": total,
@@ -158,20 +164,27 @@ def esc(s):
     return s.replace("\\", "\\\\").replace(":", r"\:").replace("'", "\u2019").replace("%", r"\%").replace(",", r"\,")
 
 
-def credit_filter(c):
-    """name + source, lower left, for the first CREDIT_SECONDS, fading in and out"""
+def credit_png(c, out):
+    """name + source on a dark rounded panel with a gold bar. A panel, not bare text: found live (V0001) the
+    source's own lower-third (MODERN WISDOM) showed through bare text and both were unreadable."""
+    from PIL import Image, ImageDraw, ImageFont
     bold = font("Mukta-ExtraBold.ttf") or font("Hind-Bold.ttf") or font("Inter.ttf")
     light = font("Hind-SemiBold.ttf") or font("Inter.ttf") or bold
     if not bold:
-        return ""
-    t0, t1 = 0.3, 0.3 + CREDIT_SECONDS
-    al = f"if(lt(t,{t0}),0,if(lt(t,{t0 + 0.4}),(t-{t0})/0.4,if(lt(t,{t1 - 0.4}),1,if(lt(t,{t1}),({t1}-t)/0.4,0))))"
-    box = (f"drawbox=x=70:y=ih-232:w=8:h=118:color=0xE8B04A@1:t=fill:enable='between(t,{t0},{t1})'")
-    name = (f"drawtext=fontfile='{bold}':text='{esc(c['speaker'])}':fontsize=54:fontcolor=white:"
-            f"x=100:y=h-232:alpha='{al}':shadowcolor=black@0.8:shadowx=2:shadowy=2")
-    src = (f"drawtext=fontfile='{light}':text='{esc(c['source'])}':fontsize=32:fontcolor=white@0.88:"
-           f"x=102:y=h-160:alpha='{al}':shadowcolor=black@0.8:shadowx=2:shadowy=2")
-    return ",".join([box, name, src])
+        return None
+    fn, fs = ImageFont.truetype(bold, 50), ImageFont.truetype(light, 30)
+    d0 = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+    wn = d0.textbbox((0, 0), c["speaker"], font=fn)[2]
+    ws = d0.textbbox((0, 0), c["source"], font=fs)[2]
+    pw, ph = max(wn, ws) + 34 + 40, 128
+    im = Image.new("RGBA", (pw + 16, ph + 16), (0, 0, 0, 0))
+    dr = ImageDraw.Draw(im)
+    dr.rounded_rectangle((8, 8, 8 + pw, 8 + ph), radius=14, fill=(10, 10, 12, 205))
+    dr.rectangle((8, 8, 16, 8 + ph), fill=(232, 176, 74, 255))
+    dr.text((42, 18), c["speaker"], font=fn, fill=(255, 255, 255, 255))
+    dr.text((44, 84), c["source"], font=fs, fill=(225, 225, 225, 255))
+    im.save(out)
+    return out
 
 
 def fetch(a):
@@ -191,7 +204,8 @@ def fetch(a):
     made = []
     for c in d["clips"]:
         final = cdir / f"clip{c['n']}.mp4"
-        if final.exists() and abs(probe(final)["duration"] - (c["end"] - c["start"])) < 0.3:
+        meta = read_json(cdir / f"clip{c['n']}.json") if (cdir / f"clip{c['n']}.json").exists() else {}
+        if final.exists() and meta.get("start") == c["start"] and meta.get("end") == c["end"]:
             made.append({"n": c["n"], "skipped": "already made"})
             continue
         raw = cdir / f"raw{c['n']}"
@@ -202,7 +216,8 @@ def fetch(a):
             if not lf:
                 raise StepError("realclips", f"--from-dir has no clip{c['n']}.* file", retry=False)
             got = [Path(shutil.copy2(lf, cdir / f"raw{c['n']}{lf.suffix}"))]
-        sec = f"*{c['start']:.2f}-{c['end']:.2f}"
+        pad0 = 0.0 if local else min(PAD, c["start"])
+        sec = f"*{c['start'] - pad0:.2f}-{c['end'] + (0 if local else PAD):.2f}"
         args = None if local else cmd + ["--no-playlist", "--js-runtimes", f"deno:{deno}", "--remote-components", "ejs:github",
                       "-f", f"bestvideo[height<=1080][height>={a.min_height}]+bestaudio/best[height>={a.min_height}]",
                       "--download-sections", sec, "--force-keyframes-at-cuts", "--merge-output-format", "mp4",
@@ -231,13 +246,20 @@ def fetch(a):
         if info["height"] < a.min_height:
             raise StepError("realclips", f"CLIP{c['n']}: only {info['height']}p, need {a.min_height}p: Claude must pick "
                                          "another source", retry=False)
-        dur = c["end"] - c["start"]
+        # cut on the speaker's own pauses: found live (V0001) a transcript time 1 s off left "Okay, and I keep"
+        # dangling at the end of a clip
+        want = c["end"] - c["start"]
+        t0, t1, how = snap(src, pad0, pad0 + want, info["duration"])
+        dur = t1 - t0
+        if not MIN_LEN <= dur <= MAX_LEN + 1:
+            t0, t1, how = pad0, pad0 + want, "as written (snapping gave a bad length)"
+            dur = want
         # 16:9 sharp in the middle; anything narrower gets the same picture blurred behind it
         vf = (f"[0:v]fps={FPS},split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
               f"boxblur=24:2,eq=brightness=-0.08[bg];[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];"
-              f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,trim=0:{dur:.3f},setpts=PTS-STARTPTS")
+              f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,trim={t0:.3f}:{t1:.3f},setpts=PTS-STARTPTS")
         vf += "[v]"
-        af = (f"[0:a]atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,"
+        af = (f"[0:a]atrim={t0:.3f}:{t1:.3f},asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,"
               f"afade=t=in:d=0.06,afade=t=out:st={max(0, dur - 0.08):.3f}:d=0.08[a]")
         tmp = cdir / f"clip{c['n']}.tmp.mp4"
         run(["ffmpeg", "-y", "-v", "error", "-i", str(src), "-filter_complex", vf + ";" + af,
@@ -247,17 +269,20 @@ def fetch(a):
         if abs(fi["duration"] - dur) > 0.3:
             raise StepError("realclips", f"CLIP{c['n']}: came out {fi['duration']:.2f} s, expected {dur:.2f} s", retry=True)
         src.unlink(missing_ok=True)
-        made.append({"n": c["n"], "source_height": info["height"], "seconds": round(fi["duration"], 2)})
+        write_json(cdir / f"clip{c['n']}.json", {"start": c["start"], "end": c["end"], "trim": [round(t0 - pad0, 2),
+                   round(t1 - pad0 - want, 2)], "snap": how, "seconds": round(fi["duration"], 2)})
+        made.append({"n": c["n"], "source_height": info["height"], "seconds": round(fi["duration"], 2),
+                     "moved_start_s": round(t0 - pad0, 2), "moved_end_s": round(t1 - pad0 - want, 2), "snap": how})
     return {"clips": made}
 
 
 # ---------- splice ----------
 
-def silences(voice, t0, t1):
-    """[(start, end)] pauses in voice.mp3 between t0 and t1"""
+def silences(voice, t0, t1, noise="-38dB", d=0.18):
+    """[(start, end)] pauses in an audio/video file between t0 and t1"""
     t0 = max(0.0, t0)
     r = subprocess.run(["ffmpeg", "-v", "info", "-ss", f"{t0:.3f}", "-t", f"{t1 - t0:.3f}", "-i", str(voice),
-                        "-af", "silencedetect=noise=-38dB:d=0.18", "-f", "null", "-"],
+                        "-af", f"silencedetect=noise={noise}:d={d}", "-f", "null", "-"],
                        capture_output=True, text=True, timeout=120)
     out, st = [], None
     for line in r.stderr.splitlines():
@@ -268,7 +293,26 @@ def silences(voice, t0, t1):
         if m and st is not None:
             out.append((st, float(m.group(1)) + t0))
             st = None
+    if st is not None:   # silent to the end of the range
+        out.append((st, t1))
     return out
+
+
+def snap(src, t0, t1, total):
+    """move a clip's start and end into the speaker's pauses near them: (start, end, how)"""
+    sil = silences(src, 0, total, noise="-32dB", d=0.12)
+    how = []
+    near0 = [p for p in sil if t0 - 0.7 <= p[1] <= t0 + 0.9]
+    if near0:
+        p = min(near0, key=lambda p: abs(p[1] - t0))
+        t0 = max(0.0, p[1] - 0.08)
+        how.append("start on a pause")
+    near1 = [p for p in sil if t1 - 1.6 <= (p[0] + p[1]) / 2 <= t1 + 0.7 and p[0] > t0 + MIN_LEN]
+    if near1:   # a longer pause (a sentence end) wins over a comma
+        p = min(near1, key=lambda p: abs((p[0] + p[1]) / 2 - t1) - 1.2 * (p[1] - p[0]))
+        t1 = min(p[0] + 0.25, (p[0] + p[1]) / 2)
+        how.append("end on a pause")
+    return t0, min(t1, total), (", ".join(how) or "as written (no pause near)")
 
 
 def cut_times(job, clips):
@@ -299,12 +343,18 @@ def splice(a):
     if not d or not d.get("clips"):
         raise StepError("realclips", "clips.json missing", retry=False)
     vid = job / "out" / "video.mp4"
-    keep = job / "render" / "video_noclips.mp4"
-    keep.parent.mkdir(exist_ok=True)
-    if not keep.exists():
-        if not vid.exists():
-            raise StepError("realclips", "out/video.mp4 missing: render first", retry=False)
-        shutil.copy2(vid, keep)
+    rdir = job / "render"
+    rdir.mkdir(exist_ok=True)
+    keep = rdir / "video_noclips.mp4"
+    done = read_json(job / "state" / "splice.json") if (job / "state" / "splice.json").exists() else {}
+    if not vid.exists() and not keep.exists():
+        raise StepError("realclips", "out/video.mp4 missing: render first", retry=False)
+    if vid.exists() and (not keep.exists() or vid.stat().st_size != done.get("spliced_bytes")):
+        shutil.copy2(vid, keep)   # a fresh render (not our own spliced file): it is the new base
+    noaudio = rdir / "video_noaudio.mp4"
+    ainp = read_json(rdir / "audio_inputs.json") if (rdir / "audio_inputs.json").exists() else None
+    remix = noaudio.exists() and ainp is not None   # the music keeps playing under the clips
+    picture = noaudio if remix else keep
     base = probe(keep)
     clips = sorted(d["clips"], key=lambda c: c["word_index"])
     files = []
@@ -313,6 +363,7 @@ def splice(a):
         if not f.exists():
             raise StepError("realclips", f"clips/clip{c['n']}.mp4 missing: run fetch", retry=False)
         files.append(f)
+    cdurs = [probe(f)["duration"] for f in files]
     cuts, timing = cut_times(job, clips)
     if cuts[-1]["cut"] >= base["duration"] - 1:
         raise StepError("realclips", "the last clip falls after the end of the video", retry=False)
@@ -324,62 +375,120 @@ def splice(a):
         m = rnd.choice([x for x in ENTRIES if x != last])
         modes.append(m)
         last = m
-    # pieces: main[0,c1] clip1 main[c1,c2] clip2 ... main[cn,end]
+    pngs = [credit_png(c, rdir / f"credit{c['n']}.png") for c in clips]
     edges = [0.0] + [x["cut"] for x in cuts] + [base["duration"]]
-    fc, labels, extra = [], [], 0.0
-    for i in range(len(edges) - 1):
-        s, e = edges[i], edges[i + 1]
-        into = modes[i] if i < len(files) else None        # how the clip after this piece comes in
-        back = modes[i - 1] if i > 0 else None              # how the clip before this piece came in
-        fi, vfx = [], []
-        if i > 0:
-            fi.append("afade=t=in:d=0.12")
-        if into:
-            fi.append(f"afade=t=out:st={max(0, e - s - 0.12):.3f}:d=0.12")
+    n_main = len(edges) - 1
+
+    # ---- picture: main pieces and clips, with the entry moves and the credit panel
+    inputs = ["-i", str(picture)]
+    for f in files:
+        inputs += ["-i", str(f)]
+    png_in = {}
+    for i, pth in enumerate(pngs):
+        if pth:
+            png_in[i] = len(files) + 1 + len(png_in)
+            inputs += ["-loop", "1", "-t", f"{CREDIT_SECONDS + 1:.2f}", "-i", str(pth)]
+    fc, vl, al, extra = [], [], [], 0.0
+    for i in range(n_main):
+        s0, e0 = edges[i], edges[i + 1]
+        into = modes[i] if i < len(files) else None
+        back = modes[i - 1] if i > 0 else None
+        vfx = []
         if back == "dip":
             vfx.append("fade=t=in:st=0:d=0.25")
         if into == "dip":
-            vfx.append(f"fade=t=out:st={max(0, e - s - 0.25):.3f}:d=0.25")
-        if into == "freeze":   # the picture holds for half a second, the voice has stopped, then the speaker
+            vfx.append(f"fade=t=out:st={max(0, e0 - s0 - 0.25):.3f}:d=0.25")
+        if into == "freeze":   # the picture holds for half a second with the voice stopped, then the speaker
             vfx.append(f"tpad=stop_mode=clone:stop_duration={FREEZE}")
-            fi.append(f"apad=pad_dur={FREEZE}")
             extra += FREEZE
         vx = ("," + ",".join(vfx)) if vfx else ""
-        af = ("," + ",".join(fi)) if fi else ""
-        fc.append(f"[0:v]trim=start={s:.3f}:end={e:.3f},setpts=PTS-STARTPTS,fps={FPS},setsar=1{vx}[v{i}]")
-        fc.append(f"[0:a]atrim=start={s:.3f}:end={e:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
-                  f"aformat=channel_layouts=stereo{af}[a{i}]")
-        labels.append(f"[v{i}][a{i}]")
+        fc.append(f"[0:v]trim=start={s0:.3f}:end={e0:.3f},setpts=PTS-STARTPTS,fps={FPS},setsar=1{vx}[v{i}]")
+        vl.append(f"[v{i}]")
         if into:
             k = i + 1
-            cdur = probe(files[i])["duration"]
             cv = [f"[{k}:v]setpts=PTS-STARTPTS,fps={FPS},setsar=1"]
             if into == "push":   # slow push-in over the first 1.2 s
                 cv.append(f"zoompan=z='if(lte(on,36),1.07-0.07*on/36,1)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
                           f":d=1:s={W}x{H}:fps={FPS}")
             if into == "dip":
                 cv.append("fade=t=in:st=0:d=0.25")
-                cv.append(f"fade=t=out:st={max(0, cdur - 0.2):.3f}:d=0.2")
-            crf = credit_filter(clips[i])
-            if crf:
-                cv.append(crf)
-            fc.append(",".join(cv) + f"[cv{i}]")
-            fc.append(f"[{k}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo[ca{i}]")
-            labels.append(f"[cv{i}][ca{i}]")
-    fc.append("".join(labels) + f"concat=n={len(labels)}:v=1:a=1[v][a]")
+                cv.append(f"fade=t=out:st={max(0, cdurs[i] - 0.2):.3f}:d=0.2")
+            if i in png_in:
+                fc.append(",".join(cv) + f"[cb{i}]")
+                t0c, t1c = 0.3, 0.3 + CREDIT_SECONDS
+                fc.append(f"[{png_in[i]}:v]format=rgba,fade=t=in:st={t0c}:d=0.35:alpha=1,"
+                          f"fade=t=out:st={t1c - 0.35:.2f}:d=0.35:alpha=1,setpts=PTS-STARTPTS[cp{i}]")
+                fc.append(f"[cb{i}][cp{i}]overlay=x=56:y=52:eof_action=pass:shortest=0[cv{i}]")
+            else:
+                fc.append(",".join(cv) + f"[cv{i}]")
+            vl.append(f"[cv{i}]")
+    fc.append("".join(vl) + f"concat=n={len(vl)}:v=1:a=0[v]")
+
+    # ---- sound
+    def pieces(src_label, clip_audio, out_label, fade=True):
+        """the main audio cut at the same places, with each clip's audio (or silence) between"""
+        parts = []
+        for i in range(n_main):
+            s0, e0 = edges[i], edges[i + 1]
+            into = modes[i] if i < len(files) else None
+            fi = []
+            if fade and i > 0:
+                fi.append("afade=t=in:d=0.12")
+            if fade and into:
+                fi.append(f"afade=t=out:st={max(0, e0 - s0 - 0.12):.3f}:d=0.12")
+            if into == "freeze":
+                fi.append(f"apad=pad_dur={FREEZE}")
+            af = ("," + ",".join(fi)) if fi else ""
+            fc.append(f"[{src_label}]atrim=start={s0:.3f}:end={e0:.3f},asetpts=PTS-STARTPTS,aresample=48000,"
+                      f"aformat=channel_layouts=stereo{af}[{out_label}m{i}]")
+            parts.append(f"[{out_label}m{i}]")
+            if into:
+                if clip_audio:
+                    fc.append(f"[{i + 1}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=channel_layouts=stereo[{out_label}c{i}]")
+                else:
+                    fc.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{cdurs[i]:.3f}[{out_label}c{i}]")
+                parts.append(f"[{out_label}c{i}]")
+        fc.append("".join(parts) + f"concat=n={len(parts)}:v=0:a=1[{out_label}]")
+
+    want = base["duration"] + sum(cdurs) + extra
+    if remix:
+        # voice + clips as one speech track, sound effects cut the same way, then the render's own mixer
+        # lays the music bed under all of it (ducked under the speaker too) -- found live: the music stopped
+        # dead during every clip
+        ainputs = ["-i", str(job / "voice.mp3")] + sum((["-i", str(f)] for f in files), [])
+        fc_backup = fc[:]
+        fc[:] = []
+        pieces("0:a", True, "sp")
+        speech = rdir / "speech_clips.wav"
+        run(["ffmpeg", "-y", "-v", "error"] + ainputs + ["-filter_complex", ";".join(fc), "-map", "[sp]",
+             "-c:a", "pcm_s16le", str(speech)], "realclips", timeout=3600)
+        sfx = None
+        if ainp.get("sfx") and Path(ainp["sfx"]).exists():
+            fc[:] = []
+            pieces("0:a", False, "fx", fade=False)
+            sfx = rdir / "sfx_clips.wav"
+            run(["ffmpeg", "-y", "-v", "error", "-i", ainp["sfx"]] + sum((["-i", str(f)] for f in files), [])
+                + ["-filter_complex", ";".join(fc), "-map", "[fx]", "-c:a", "pcm_s16le", str(sfx)], "realclips",
+                timeout=3600)
+        fc[:] = fc_backup
+        import render
+        style = render.load_style(ainp.get("style") or "documentary", job)
+        music = [Path(m) for m in ainp.get("music") or [] if Path(m).exists()] or None
+        audio = render.mix_audio(job, style, music, sfx, ainp.get("music_db"), None, voice=speech,
+                                 out=rdir / "audio_clips.m4a")
+        inputs += ["-i", str(audio)]
+        amap = ["-map", f"{count_inputs(inputs) - 1}:a"]
+    else:
+        pieces("0:a", True, "a")
+        amap = ["-map", "[a]"]
     tmp = job / "out" / "video.spliced.tmp.mp4"
-    inputs = ["-i", str(keep)]
-    for f in files:
-        inputs += ["-i", str(f)]
-    run(["ffmpeg", "-y", "-v", "error"] + inputs + ["-filter_complex", ";".join(fc), "-map", "[v]", "-map", "[a]"]
-        + ENC + AENC + ["-movflags", "+faststart", str(tmp)], "realclips", timeout=6 * 3600)
-    want = base["duration"] + sum(probe(f)["duration"] for f in files) + extra
+    run(["ffmpeg", "-y", "-v", "error"] + inputs + ["-filter_complex", ";".join(fc), "-map", "[v]"] + amap
+        + ENC + AENC + ["-t", f"{want:.3f}", "-movflags", "+faststart", str(tmp)], "realclips", timeout=6 * 3600)
     got = probe(tmp)
     if abs(got["duration"] - want) > 1.0 or got["width"] != W or got["height"] != H or not got["has_audio"]:
         raise StepError("realclips", f"spliced video is wrong: {got['duration']:.1f} s (want {want:.1f}), "
                                      f"{got['width']}x{got['height']}, audio {got['has_audio']}", retry=True)
     tmp.replace(vid)
-    # credits
     cr = job / "CREDITS.md"
     lines = ["", "## Real clips (short excerpts, credited on screen)"]
     for c in clips:
@@ -387,18 +496,21 @@ def splice(a):
     old = cr.read_text(encoding="utf-8") if cr.exists() else ""
     if "## Real clips" not in old:
         cr.write_text(old.rstrip() + "\n" + "\n".join(lines) + "\n", encoding="utf-8")
-    # where each clip now sits in the final video (for the frame check)
     pos, shift = [], 0.0
-    for c, x, f, m in zip(clips, cuts, files, modes):
-        dur = probe(f)["duration"]
+    for c, x, dur, m in zip(clips, cuts, cdurs, modes):
         if m == "freeze":
             shift += FREEZE
         pos.append({"n": c["n"], "at": round(x["cut"] + shift, 2), "seconds": round(dur, 2), "cut_in_voice": x["cut"],
                     "cut_on_pause": x["pause"], "entry": m})
         shift += dur
-    write_json(job / "state" / "splice.json", {"timing": timing, "clips": pos})
-    return {"duration": round(got["duration"], 2), "clips": pos, "timing": timing,
+    write_json(job / "state" / "splice.json", {"timing": timing, "clips": pos, "music_under_clips": remix,
+                                               "spliced_bytes": vid.stat().st_size})
+    return {"duration": round(got["duration"], 2), "clips": pos, "timing": timing, "music_under_clips": remix,
             "check": "look at a frame 1 s before, 1 s into and 1 s after every clip ('at')"}
+
+
+def count_inputs(args):
+    return sum(1 for x in args if x == "-i")
 
 
 def main():
