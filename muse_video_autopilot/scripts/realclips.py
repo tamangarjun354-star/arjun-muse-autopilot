@@ -42,10 +42,34 @@ AENC = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
 MARK = re.compile(r"^\s*\[\s*CLIP\s*(\d+)\s*\]\s*$", re.I | re.M)
 CREDIT_SECONDS = 4.0
 MIN_LEN, MAX_LEN = 3.0, 20.0
-FIRST_CLIP_WORDS = 200   # the real voice must come in the first minute or so (Arjun, 27 Dec)
+FIRST_CLIP_WORDS = 40    # the real voice opens the video: after the narrator's first line or two, 1-2 shots in
+                         # (Arjun, 27 Dec night: "first ma main author bolya ko real clip"; was 200 words)
+QMARK = re.compile(r"^\s*\[\s*QUOTE\s*:\s*(.+?)\s*\|\s*(.+?)\s*\]\s*$", re.I | re.M)
+# [QUOTE: exact words | Naval Ravikant] on its own line, right before the narrator says those words: the
+# render shows them as a quote card at that moment (the only text card in the mentor style)
+LOOKS = {   # a light grade on the real clips so they sit inside the video's look (Arjun: "halka effect")
+    "warm_film": "eq=contrast=1.06:saturation=0.9:gamma=0.98,colorbalance=rs=0.05:gs=0.01:bs=-0.05:rh=0.03:bh=-0.03,"
+                 "vignette=angle=PI/5,noise=alls=5:allf=t",
+    "teal_cine": "eq=contrast=1.08:saturation=0.92,colorbalance=rs=-0.04:bs=0.05:rh=0.05:bh=-0.04,"
+                 "vignette=angle=PI/5,noise=alls=4:allf=t",
+    "soft_fade": "eq=contrast=0.97:saturation=0.82:brightness=0.01,curves=all='0/0.05 1/0.96',"
+                 "colorbalance=rs=0.03:bs=-0.02,vignette=angle=PI/4.5,noise=alls=6:allf=t",
+}
 PAD = 0.8   # seconds downloaded before and after each clip, so the cut can move to a pause
 ENTRIES = ("cut", "dip", "push", "freeze")   # how a clip comes in
 FREEZE = 0.5
+
+
+def look_for(job):
+    """one look per video, from the same family as the render's own grade (recipe.json), so the real
+    clips and the footage around them read as one film"""
+    r = read_json(job / "recipe.json") if (job / "recipe.json").exists() else {}
+    fam = {"warm": "warm_film", "faded_film": "soft_fade", "teal_orange": "teal_cine", "cool": "teal_cine",
+           "bleach": "soft_fade", "rich": "warm_film", "neutral": "warm_film"}
+    if r.get("grades") in fam:
+        return fam[r["grades"]]
+    import random
+    return random.Random(Path(job).resolve().name + "|look").choice(sorted(LOOKS))
 
 
 # ---------- the cell ----------
@@ -100,7 +124,16 @@ def prepare(a):
     orig = job / "script_with_clips.txt"
     text = orig.read_text(encoding="utf-8") if orig.exists() else sp.read_text(encoding="utf-8")
     clips = {c["n"]: c for c in parse_cell(a.clips)}
-    marks = [(int(m.group(1)), m.start(), m.end()) for m in MARK.finditer(text)]
+    # quote lines first: they come out of the text (with their word positions) before the clip lines are read
+    quotes, qout, qlast = [], [], 0
+    for m in QMARK.finditer(text):
+        qout.append(text[qlast:m.start()])
+        quotes.append({"text": m.group(1).strip().strip('"').strip(), "who": m.group(2).strip(),
+                       "_at": len("".join(qout))})
+        qlast = m.end()
+    qout.append(text[qlast:])
+    qtext = "".join(qout)
+    marks = [(int(m.group(1)), m.start(), m.end()) for m in MARK.finditer(qtext)]
     in_script = [n for n, _, _ in marks]
     if len(set(in_script)) != len(in_script):
         raise StepError("realclips", "a [CLIPn] line is in the script twice", retry=False)
@@ -111,14 +144,19 @@ def prepare(a):
                                      f"no Real Clips line for {extra}", retry=False)
     out, last, order = [], 0, []
     for n, s, e in marks:
-        before = text[last:s]
+        before = qtext[last:s]
         out.append(before)
         widx = len(plan.words("".join(out)))
         c = clips[n]
         c["word_index"] = widx
         order.append(c)
         last = e
-    out.append(text[last:])
+    out.append(qtext[last:])
+    # each quote's word position in the clean text (clip lines removed too)
+    for q in quotes:
+        cut = qtext[:q.pop("_at")]
+        cut = MARK.sub("", cut)
+        q["word_index"] = len(plan.words(cut))
     clean = re.sub(r"\n{3,}", "\n\n", "".join(out)).strip() + "\n"
     if not orig.exists():
         orig.write_text(text, encoding="utf-8")
@@ -134,7 +172,11 @@ def prepare(a):
                                      "voice early", retry=False)
     secs = sum(c["end"] - c["start"] for c in order)
     write_json(job / "clips.json", {"clips": order, "script_words": total})
-    return {"clips": len(order), "clip_seconds": round(secs, 1), "script_words": total,
+    for q in quotes:
+        if len(q["text"]) > 160:
+            raise StepError("realclips", f"a [QUOTE] is over 160 characters: {q['text'][:40]}...", retry=False)
+    write_json(job / "quotes.json", {"quotes": quotes, "script_words": total})
+    return {"clips": len(order), "quotes": len(quotes), "clip_seconds": round(secs, 1), "script_words": total,
             "note": "markers taken out of script.txt; original in script_with_clips.txt"}
 
 
@@ -202,10 +244,12 @@ def fetch(a):
         raise StepError("realclips", f"no JavaScript runtime for YouTube: install deno into {WORK}/tools/deno "
                                      "(bin/deno) and run fetch again", retry=False)
     made = []
+    look = look_for(job)
     for c in d["clips"]:
         final = cdir / f"clip{c['n']}.mp4"
         meta = read_json(cdir / f"clip{c['n']}.json") if (cdir / f"clip{c['n']}.json").exists() else {}
-        if final.exists() and meta.get("start") == c["start"] and meta.get("end") == c["end"]:
+        if (final.exists() and meta.get("start") == c["start"] and meta.get("end") == c["end"]
+                and meta.get("look") == look):
             made.append({"n": c["n"], "skipped": "already made"})
             continue
         raw = cdir / f"raw{c['n']}"
@@ -257,7 +301,8 @@ def fetch(a):
         # 16:9 sharp in the middle; anything narrower gets the same picture blurred behind it
         vf = (f"[0:v]fps={FPS},split[a][b];[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
               f"boxblur=24:2,eq=brightness=-0.08[bg];[b]scale={W}:{H}:force_original_aspect_ratio=decrease[fg];"
-              f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,trim={t0:.3f}:{t1:.3f},setpts=PTS-STARTPTS")
+              f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,trim={t0:.3f}:{t1:.3f},setpts=PTS-STARTPTS,"
+              f"{LOOKS[look]},format=yuv420p")
         vf += "[v]"
         af = (f"[0:a]atrim={t0:.3f}:{t1:.3f},asetpts=PTS-STARTPTS,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000,"
               f"afade=t=in:d=0.06,afade=t=out:st={max(0, dur - 0.08):.3f}:d=0.08[a]")
@@ -270,9 +315,10 @@ def fetch(a):
             raise StepError("realclips", f"CLIP{c['n']}: came out {fi['duration']:.2f} s, expected {dur:.2f} s", retry=True)
         src.unlink(missing_ok=True)
         write_json(cdir / f"clip{c['n']}.json", {"start": c["start"], "end": c["end"], "trim": [round(t0 - pad0, 2),
-                   round(t1 - pad0 - want, 2)], "snap": how, "seconds": round(fi["duration"], 2)})
+                   round(t1 - pad0 - want, 2)], "snap": how, "seconds": round(fi["duration"], 2), "look": look})
         made.append({"n": c["n"], "source_height": info["height"], "seconds": round(fi["duration"], 2),
-                     "moved_start_s": round(t0 - pad0, 2), "moved_end_s": round(t1 - pad0 - want, 2), "snap": how})
+                     "moved_start_s": round(t0 - pad0, 2), "moved_end_s": round(t1 - pad0 - want, 2), "snap": how,
+                     "look": look})
     return {"clips": made}
 
 
@@ -321,8 +367,27 @@ def cut_times(job, clips):
     total = len(plan.words((job / "script.txt").read_text(encoding="utf-8")))
     pts, timing = plan.time_points(job, total, vd)
     res = []
+    try:   # measured phrase starts (wordtime.py): the clip goes in the pause right before its word
+        import wordtime
+        wt, _, _ = wordtime.word_times(job)
+    except Exception as e:
+        wt = None
+        log(f"wordtime failed ({e}); clips placed from transcript timings")
     for c in clips:
         t = plan.at(pts, c["word_index"])
+        if wt and 0 < c["word_index"] < len(wt):
+            onset = wt[c["word_index"]][1] + wordtime.LEAD
+            # the quietest stretch just before the phrase starts (even a short one): the middle of it
+            q = silences(voice, onset - 0.9, onset + 0.08, noise="-35dB", d=0.03)
+            q = [x for x in q if x[1] <= onset + 0.08]
+            if q:
+                s_, e_ = max(q, key=lambda x: (x[1] - x[0]) - 0.5 * abs(x[1] - onset))
+                t = (s_ + e_) / 2
+            else:
+                t = onset - 0.05
+            res.append({"n": c["n"], "estimate": round(plan.at(pts, c["word_index"]), 3), "cut": round(t, 3),
+                        "pause": bool(q), "how": "measured phrase start"})
+            continue
         sil = silences(voice, t - 1.6, t + 1.6)
         if sil:
             # nearest pause, but a longer one (a sentence or paragraph end) wins over a short comma pause
@@ -371,11 +436,16 @@ def splice(a):
     import random
     rnd = random.Random(job.resolve().name + "|entries")
     modes, last = [], None
-    for _ in clips:
-        m = rnd.choice([x for x in ENTRIES if x != last])
+    for k_ in range(len(clips)):
+        # the opening clip (the cold open) always comes in with the slow push-in; the rest vary
+        m = "push" if k_ == 0 else rnd.choice([x for x in ENTRIES if x != last])
         modes.append(m)
         last = m
     pngs = [credit_png(c, rdir / f"credit{c['n']}.png") for c in clips]
+    # mentor style: the same light look over the whole video, so stock shots from many sources and the
+    # real clips share one colour (Arjun, 27 Dec: "video ko coloring milay ko xaina")
+    unify = (ainp or {}).get("style") == "mentor"
+    look = look_for(job)
     edges = [0.0] + [x["cut"] for x in cuts] + [base["duration"]]
     n_main = len(edges) - 1
 
@@ -401,8 +471,10 @@ def splice(a):
         if into == "freeze":   # the picture holds for half a second with the voice stopped, then the speaker
             vfx.append(f"tpad=stop_mode=clone:stop_duration={FREEZE}")
             extra += FREEZE
+        if unify:
+            vfx.insert(0, LOOKS[look])
         vx = ("," + ",".join(vfx)) if vfx else ""
-        fc.append(f"[0:v]trim=start={s0:.3f}:end={e0:.3f},setpts=PTS-STARTPTS,fps={FPS},setsar=1{vx}[v{i}]")
+        fc.append(f"[0:v]trim=start={s0:.3f}:end={e0:.3f},setpts=PTS-STARTPTS,fps={FPS},setsar=1{vx},format=yuv420p[v{i}]")
         vl.append(f"[v{i}]")
         if into:
             k = i + 1

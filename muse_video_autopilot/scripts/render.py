@@ -340,8 +340,18 @@ def motion_item(it, g, rdir, work):
         return gfx.render_item(fb, g, rdir / "gfx" / f"fallback_{key}")
 
 
-def word_times(job, tl):
-    """[(word, t0, t1)] for the whole voice-over: from transcript.srt cues, else scene timings."""
+def word_times(job, tl, style=None):
+    """[(word, t0, t1)] for the whole voice-over: from transcript.srt cues, else scene timings.
+    Styles with "word_timing": "pauses" (mentor) measure each phrase's start in the voice itself
+    (wordtime.py): found on CH-005 V0001, cue-spread timings put text 1-3 s off the spoken words."""
+    if style and style.get("word_timing") == "pauses":
+        import wordtime
+        try:
+            ws, st, _ = wordtime.word_times(job)
+            log(f"word timing from the voice's pauses: {st['snapped']}/{st['phrases']} phrases on a pause")
+            return ws
+        except Exception as e:   # never stop a render for this: fall back to the cue timings
+            log(f"wordtime failed ({e}); using transcript cue timings")
     cues = []
     srt = job / "transcript.srt"
     if srt.exists():
@@ -365,6 +375,25 @@ def word_times(job, tl):
             d = (e - s) * (len(w) + 1) / L
             out.append((w, t, t + d))
             t += d
+    return out
+
+
+def quote_items(job, tl, style):
+    """quote cards from the script's [QUOTE: words | who] lines (realclips.py prepare writes quotes.json):
+    each starts on the word where the narrator begins the quote, measured in the voice"""
+    q = read_json(job / "quotes.json") if (job / "quotes.json").exists() else None
+    if not q or not q.get("quotes"):
+        return []
+    ws = word_times(job, tl, {**style, "word_timing": "pauses"})
+    out = []
+    for x in q["quotes"]:
+        i = min(max(0, x["word_index"]), len(ws) - 1)
+        nw = len(x["text"].split())
+        # on screen while it is said (or reading time, 2.6 words a second), plus a beat to land
+        said_end = ws[min(len(ws) - 1, i + nw - 1)][2]
+        dur = max(3.5, min(9.0, max(said_end - ws[i][1], nw / 2.6) + 1.2))
+        out.append({"kind": "quote", "text": x["text"], "sub": x.get("who", ""), "start": round(ws[i][1], 3),
+                    "dur": round(dur, 2), "position": "center", "scale": 1.35, "from_script": True})
     return out
 
 
@@ -397,6 +426,8 @@ def caption_items(words, style, mode):
                     if i < k < len(sn) and k - i <= maxw and re.search(r"[,;:][\"'”’)]*$", sn[k - 1][0]):
                         j = k
                         break
+            if len(sn) - j == 1 and j - i < maxw + 1:   # no lone last word ("ago.") on a page of its own
+                j = len(sn)
             pages.append(sn[i:j])
             i = j
     items = []
@@ -1033,10 +1064,13 @@ def main(a):
                 trans[i - 1] = "fade"
 
     # text + cards + captions. Cards (title, chapters) own the screen: keyword text waits until they end.
-    cards = card_items(tl, style, a.title, a.intro == "on", a.chapters == "on")
-    lay_items = layout_items(tl) if captions != "none" else []
+    # mentor style (CH-005, 27 Dec): no title card at the start (the speaker's real voice opens the video),
+    # no chapter cards, no key-word or layout cards: running captions + the script's [QUOTE] cards only
+    cards = card_items(tl, style, a.title, a.intro == "on" and not style.get("no_intro"),
+                       a.chapters == "on" and not style.get("no_chapters"))
+    lay_items = layout_items(tl) if captions != "none" and style.get("layout_cards", True) else []
     items = []
-    if captions != "none":
+    if captions != "none" and style.get("keyword_texts", True):
         for it in keyword_items(tl, style, captions in ("kinetic", "full"), seed):
             # (found in v5 testing: the end was looked up by "scene start + 0.25", so a text that began
             # earlier, e.g. under the title card, got a negative length and was silently dropped)
@@ -1074,10 +1108,17 @@ def main(a):
     write_json(pcache_p, pcache)
     items += [li for li in lay_items if li["dur"] >= 1.5]
     items += cards
+    items += quote_items(job, tl, style)
     if captions in ("kinetic", "full"):   # captions pause while a full-screen card is on screen
         busy = [(c["start"], c["start"] + c["dur"]) for c in cards + lay_items if c["kind"] not in ("panel", "split_labels")]
-        words = [w for w in word_times(job, tl) if not any(s - 0.1 <= w[1] < e for s, e in busy)]
-        items += caption_items(words, style, captions)
+        busy += [(q["start"], q["start"] + q["dur"]) for q in items if q.get("from_script")]
+        words = [w for w in word_times(job, tl, style) if not any(s - 0.1 <= w[1] < e for s, e in busy)]
+        caps = caption_items([w for w in words if w[0]], style, captions)   # ("" = second half of "1:14")
+        for c in caps:   # a caption page never runs on under a quote card that starts after it
+            for s_, e_ in busy:
+                if c["start"] < s_ < c["start"] + c["dur"]:
+                    c["dur"] = max(0.3, s_ - 0.05 - c["start"])
+        items += caps
     rendered = []
     for i, it in enumerate(items):
         g2 = gstyle
