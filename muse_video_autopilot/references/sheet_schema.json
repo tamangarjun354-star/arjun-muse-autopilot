@@ -344,6 +344,11 @@
           "real_clips",
           "off",
           "on = this channel may cut short credited YouTube segments from the row's Real Clips cell (only channels Arjun allowed: Mentors Explained, Hay's Mirror). off = Real Clips is ignored"
+        ],
+        [
+          "clip_min_height",
+          "720",
+          "lowest source height a real clip may have (realclips fetch --min-height). 720 for modern podcasts; 480 for archive speakers whose talks only exist in SD (Louise Hay, 1980s-90s)"
         ]
       ]
     },
