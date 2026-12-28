@@ -31,8 +31,12 @@ LAYOUTS = {"full": None, "frame": 5.5, "split": 5.5, "stat": 4.5, "list": 4.5, "
            "kinetic": 6.0, "collage": 5.5}               # v6: a key sentence set as type; 3 pictures as prints
 GRAPHIC_LAYOUTS = ("map", "chart", "timeline", "kinetic")   # full-frame graphics: no footage needed
 # v6.0.1: the shortest scene each layout can play in (its animation plus reading time)
-LAYOUT_MIN = {"map": 5.0, "chart": 4.5, "timeline": 5.0, "bullets": 4.5, "quote": 3.5, "kinetic": 3.0,
-              "collage": 3.5, "frame": 3.0, "split": 3.0, "stat": 2.8, "list": 2.8}
+LAYOUT_MIN = {"map": 5.0, "chart": 4.5, "timeline": 5.0, "bullets": 4.5, "quote": 3.5, "kinetic": 2.2,
+              "collage": 3.5, "frame": 3.0, "split": 3.0, "stat": 2.4, "list": 2.4}
+# v6.5: short cards stay only while their words are said plus this long, then the footage goes on (Arjun 29 Dec:
+# "But Einstein had three" held 5 s while the next sentence was spoken; 1-2 s after the words is enough)
+CARD_TAIL = 1.4
+SHORT_CARDS = ("kinetic", "stat", "list")
 CARD_KEYS = {"stat": ("value", "label"), "list": ("n", "title"), "bullets": ("points",), "quote": ("text",),
              "frame": (), "split": (), "full": (), "map": (), "chart": ("title", "items", "source"), "timeline": ("events",),
              "kinetic": ("text",), "collage": ()}
@@ -478,6 +482,12 @@ def timeline(a):
             hold = min(8.0, max(3.5, len(str((s.get("card") or {}).get("text", "")).split()) / 2.6 + 1.6))
         if lay == "quote":     # reading time: about 3 words a second, plus the attribution
             hold = min(9.0, max(4.0, len(str((s.get("card") or {}).get("text", "")).split()) / 3 + 2.0))
+        if lay in SHORT_CARDS:
+            c_ = s.get("card") or {}
+            cw = words(str(c_.get("text") or c_.get("value") or c_.get("title") or ""))
+            k0 = anchor_offset(s["text"], s)
+            said = at(pts, w - n + min(n, k0 + max(1, len(cw)))) - start   # until the card's words are said
+            hold = max(LAYOUT_MIN[lay], min(hold, said + CARD_TAIL))
         if hold and s.get("chapter"):   # a chapter card plays first: the layout's card comes after it
             hold += float(style.get("chapter_dur", 3.0)) + 0.2
 
@@ -498,7 +508,7 @@ def timeline(a):
             return split_region(a, b, cands, tgt, mx, mn, rnd)
         if not hold:
             cuts = split(start, end)
-        elif d > hold + P["min"]:   # the rest of the scene continues as normal footage
+        elif d > hold + (0.9 if lay in SHORT_CARDS else P["min"]):   # the rest of the scene continues as normal footage
             cuts = [start] + split(start + hold, end)
         else:
             cuts = [start]           # the whole scene is the layout shot

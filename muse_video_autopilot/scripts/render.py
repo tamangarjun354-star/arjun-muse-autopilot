@@ -823,12 +823,17 @@ def layout_graph(s, layout, srcs, style, tin, tout):
         if s.get("captions_on"):   # the print (and a polaroid's caption) stays above the caption line (V0010)
             y0 = max(24 - frames.M, min(y0, H - 215 - kit["ch"] + frames.M))
         n = len(srcs)
-        fc = [labels[0] + f",{look}" + (",split=2[p1][p2]" if not bgp else "[p2]")]
+        if len(srcs) > 1 and style.get("frame_bg") == "footage":   # v6.5: library footage moving behind the print
+            bgp = None
+            fc = [labels[0] + f",{look}[p2]",
+                  labels[1] + f",{look},gblur=sigma=4,eq=brightness=-0.28:saturation=0.8[bg]"]
+        else:
+            fc = [labels[0] + f",{look}" + (",split=2[p1][p2]" if not bgp else "[p2]")]
         if bgp:
             inputs += ["-i", bgp]
             fc.append(f"[{n}:v]{still_frames(N)}scale={W}:{H},setsar=1,format=yuv420p[bg]")
             n += 1
-        else:
+        elif not (len(srcs) > 1 and style.get("frame_bg") == "footage"):
             fc.append("[p1]gblur=sigma=34,eq=brightness=-0.22:saturation=0.75[bg]")
         fc.append(f"[p2]scale={fw}:{fh},setsar=1,format=rgba[pic0]")
         pic = "pic0"
@@ -930,10 +935,19 @@ def shot_graph(s, src, info, style, tin, tout, overlays, srcs=None):
     if s.get("layout") in GRAPHIC_LAYOUTS:
         inp, cur = [], "b0"
         fc = [f"color=c=0x0a0a0c:s={W}x{H}:r={FPS}:d={D + 0.2:.3f},setsar=1[b0]"]
+        if s["layout"] == "kinetic" and s.get("kinetic_bg") == "footage" and src:
+            if info.get("is_image") or not info.get("duration"):
+                inp = ["-i", str(src)]
+                ch = f"[0:v]{still_frames(N)}scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
+            else:
+                inp, slow = video_input(src, info, D)
+                ch = f"[0:v]{slow},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
+            fc = [ch + "," + ",".join(look_filters(style)) + ",gblur=sigma=7,eq=brightness=-0.30:saturation=0.7,format=yuv420p[b0]"]
         if s["layout"] == "kinetic":
-            bgp = frames.background(s.get("kinetic_bg", "dark"), style["gfx"], s["fxdir"], s["k"])
-            inp = ["-i", bgp]
-            fc = [f"[0:v]{still_frames(N)}scale={W}:{H},setsar=1,format=yuv420p[b0]"]
+            if not (s.get("kinetic_bg") == "footage" and src):
+                bgp = frames.background(s.get("kinetic_bg", "dark"), style["gfx"], s["fxdir"], s["k"])
+                inp = ["-i", bgp]
+                fc = [f"[0:v]{still_frames(N)}scale={W}:{H},setsar=1,format=yuv420p[b0]"]
             for i, (lst, x, y, off, is_leak) in enumerate(overlays, 1):
                 inp += ["-f", "concat", "-safe", "0", "-i", str(lst)]
                 sc = f",scale={W}:{H}" if is_leak else ""
@@ -1073,7 +1087,8 @@ def main(a):
                           "frame_style": card_.get("frame") if card_.get("frame") in frames.STYLES else None,
                           "fxdir": str(rdir / "frames"), "letterbox": bool(sc.get("letterbox")),
                           "captions_on": captions in ("kinetic", "full"),
-                          "kinetic_bg": ("dark", "paper", "gradient")[(k + int(style.get("recipe", {}).get("seed", 0))) % 3]})
+                          "kinetic_bg": ("footage" if style.get("kinetic_bg") == "footage" and sid in media else
+                                         ("dark", "paper", "gradient")[(k + int(style.get("recipe", {}).get("seed", 0))) % 3])})
             if lay_ == "split":
                 ks = style.get("split_set") or list(frames.SPLITS)
                 shots[-1]["split_kind"] = card_.get("split") if card_.get("split") in frames.SPLITS else ks[shots[-1]["side"] % len(ks)]
@@ -1138,7 +1153,8 @@ def main(a):
             li["top"] = True    # V0010: the labels sat on the caption line
         if li["kind"] == "panel":   # V0010: white title on a paper background
             sh_ = next((x for x in shots if x["layout"] == "frame" and int(x["sid"][1:5]) == int(li["scene"])), None)
-            if sh_ and frame_background(style, sh_.get("side", 0)) == "paper":
+            if sh_ and frame_background(style, sh_.get("side", 0)) == "paper" \
+                    and not (style.get("frame_bg") == "footage" and (sh_["sid"] + "b") in media):   # footage behind: light text
                 li["ink"] = "paper"
         if li["kind"] == "kinetic":
             sh_ = next((x for x in shots if x["layout"] == "kinetic" and int(x["sid"][1:5]) == int(li["scene"])), None)
@@ -1210,7 +1226,11 @@ def main(a):
     for i, s in enumerate(shots):
         tin = trans[i - 1] if i > 0 else ("fade" if not a.title else "cut")
         tout = trans[i] if i < len(shots) - 1 else "fade"
-        if s["layout"] in GRAPHIC_LAYOUTS:
+        if s["layout"] == "kinetic" and style.get("kinetic_bg") == "footage" and s["sid"] in media:
+            src = (job / "media" / media[s["sid"]]["file"]).resolve()   # v6.5: the key line over library footage
+            info = probe(src)
+            s["kinetic_bg"] = "footage"
+        elif s["layout"] in GRAPHIC_LAYOUTS:
             src, info = None, None
         else:
             src = (job / "media" / media[s["sid"]]["file"]).resolve()
@@ -1253,7 +1273,8 @@ def main(a):
         srcs = None
         if s["layout"] != "full" and s["layout"] not in GRAPHIC_LAYOUTS:
             srcs = [(src, info)]
-            for suf in (("b",) if s["layout"] == "split" else ("b", "c") if s["layout"] == "collage" else ()):
+            for suf in (("b",) if s["layout"] == "split" or (s["layout"] == "frame" and style.get("frame_bg") == "footage")
+                        else ("b", "c") if s["layout"] == "collage" else ()):
                 if (s["sid"] + suf) in media:
                     src_b = (job / "media" / media[s["sid"] + suf]["file"]).resolve()
                     info_b = probe(src_b)

@@ -34,8 +34,11 @@ STOP = set("the and with from into over under that this your their them they hav
            "into onto some many much than then when what where which while about above below after before "
            "slow motion video footage shot clip close closeup view stock free".split())
 
-_ROWS = None      # list of dicts
+_ROWS = None      # list of dicts (the active set)
 _INDEX = None     # token -> list of row numbers
+_SET = None       # the active set's name
+DEFAULT_SET = "pexels_batch2"
+_CACHE = {}       # set name -> (rows, index)
 
 
 def _stem(w):
@@ -49,45 +52,105 @@ def tokens(text):
     return {_stem(w) for w in re.findall(r"[a-z]+", (text or "").lower()) if len(w) >= 3 and w not in STOP}
 
 
+def sets():
+    return sorted(f.name[:-7] for f in LIB_DIR.glob("*.tsv.gz"))
+
+
+def use(name=None):
+    """v6.5: choose which library a channel draws from. Each set is one file in assets/clip_library:
+    pexels_batch2 (100K Pexels clips; Arjun: only for Hay's Mind / Hay's Safe Nights unless he says so) and
+    all_sources (Arjun's 'Clip Library - All Sources' sheet, ~236K Pexels + Pixabay clips in 113 categories,
+    28 Dec 2026). A style names its set in `clip_library_set`; blank means pexels_batch2, as before."""
+    global _SET, _ROWS, _INDEX
+    name = name or DEFAULT_SET
+    if name not in sets():
+        raise ValueError(f"clip library set '{name}' not found (have {', '.join(sets())})")
+    _SET = name
+    _ROWS, _INDEX = None, None
+    return load()
+
+
+def _add(rows, index, row, words):
+    n = len(rows)
+    rows.append(row)
+    for t in words:
+        index.setdefault(t, []).append(n)
+
+
 def load():
-    """read every *.tsv.gz in assets/clip_library once"""
-    global _ROWS, _INDEX
+    """read the active set's *.tsv.gz once (v1 rows: Pexels id + file; v2 rows: '#v2' header, any source + url)"""
+    global _ROWS, _INDEX, _SET
     if _ROWS is not None:
         return _ROWS
-    _ROWS, _INDEX, seen = [], {}, set()
-    for f in sorted(LIB_DIR.glob("*.tsv.gz")):
-        with gzip.open(f, "rt", encoding="utf-8") as fh:
-            for line in fh:
-                if not line.strip() or line.startswith("#"):
-                    continue
-                p = (line.rstrip("\n").split("\t") + [""] * 10)[:10]
-                pid, cat, q, dur, w, h, file_, slug, thumb, author = p
-                if not pid.isdigit() or pid in seen or not file_:
+    _SET = _SET or DEFAULT_SET
+    if _SET in _CACHE:
+        _ROWS, _INDEX = _CACHE[_SET]
+        return _ROWS
+    rows, index, seen = [], {}, set()
+    f = LIB_DIR / f"{_SET}.tsv.gz"
+    with gzip.open(f, "rt", encoding="utf-8") as fh:
+        v2 = False
+        for line in fh:
+            if line.startswith("#v2"):
+                v2 = True
+                continue
+            if not line.strip() or line.startswith("#"):
+                continue
+            if v2:
+                p = (line.rstrip("\n").split("\t") + [""] * 11)[:11]
+                cid, cat, q, dur, w, h, url, slug, thumb, author, page = p
+                if cid in seen or not url.startswith("http"):
                     continue
                 try:
                     w, h, dur = int(w or 0), int(h or 0), float(dur or 0)
                 except ValueError:
                     continue
-                if w < MIN_W or h <= 0 or w < h:      # landscape, 1280 px and up only
+                if w < MIN_W or h <= 0 or w < h:
                     continue
-                seen.add(pid)
-                slug_words = re.sub(r"-?\d+$", "", slug).replace("-", " ")
-                thumb_words = re.sub(r"-?\d+\.\w+$", "", thumb).replace("-", " ")
-                row = {"pid": pid, "cat": cat, "q": q, "dur": dur, "w": w, "h": h, "file": file_,
-                       "slug": slug, "thumb": thumb, "author": author,
-                       "title": slug_words.strip() or q}
-                n = len(_ROWS)
-                _ROWS.append(row)
-                # title words count most, then the search word and category, then the thumbnail tags
-                for t in tokens(slug_words) | tokens(q) | tokens(cat) | tokens(thumb_words):
-                    _INDEX.setdefault(t, []).append(n)
-                row["_tt"] = tokens(slug_words) | tokens(q)
+                seen.add(cid)
+                slug_words = slug.replace("-", " ")
+                qw = re.sub(r"[()]", " ", q)
+                row = {"cid": cid, "pid": cid.split("-v", 1)[-1], "cat": cat, "q": qw, "dur": dur, "w": w, "h": h,
+                       "url": url, "slug": slug, "thumb": thumb, "author": author, "page": page,
+                       "title": (slug_words.strip() or qw.strip() or cat)}
+                row["_tt"] = tokens(slug_words) | tokens(qw)
                 row["_tc"] = tokens(cat)
-                row["_tg"] = tokens(thumb_words)
+                row["_tg"] = set()
+                _add(rows, index, row, row["_tt"] | row["_tc"])
+                continue
+            p = (line.rstrip("\n").split("\t") + [""] * 10)[:10]
+            pid, cat, q, dur, w, h, file_, slug, thumb, author = p
+            if not pid.isdigit() or pid in seen or not file_:
+                continue
+            try:
+                w, h, dur = int(w or 0), int(h or 0), float(dur or 0)
+            except ValueError:
+                continue
+            if w < MIN_W or h <= 0 or w < h:      # landscape, 1280 px and up only
+                continue
+            seen.add(pid)
+            slug_words = re.sub(r"-?\d+$", "", slug).replace("-", " ")
+            thumb_words = re.sub(r"-?\d+\.\w+$", "", thumb).replace("-", " ")
+            row = {"cid": f"pexels-v{pid}", "pid": pid, "cat": cat, "q": q, "dur": dur, "w": w, "h": h, "file": file_,
+                   "slug": slug, "thumb": thumb, "author": author,
+                   "title": slug_words.strip() or q}
+            # title words count most, then the search word and category, then the thumbnail tags
+            row["_tt"] = tokens(slug_words) | tokens(q)
+            row["_tc"] = tokens(cat)
+            row["_tg"] = tokens(thumb_words)
+            _add(rows, index, row, row["_tt"] | row["_tc"] | row["_tg"])
+    _ROWS, _INDEX = rows, index
+    _CACHE[_SET] = (rows, index)
     return _ROWS
 
 
 def candidate(row):
+    if row.get("url"):   # v2 row: Pexels or Pixabay, links stored as they are in Arjun's sheet
+        src = row["cid"].split("-", 1)[0]
+        return {"id": row["cid"], "kind": "video", "url": row["url"], "thumb": row["thumb"] or None,
+                "page": row["page"], "author": row["author"],
+                "license": "Pexels License" if src == "pexels" else "Pixabay Content License",
+                "w": row["w"], "h": row["h"], "dur": row["dur"], "title": row["title"], "library": row["cat"]}
     pid = row["pid"]
     thumb = (f"https://images.pexels.com/videos/{pid}/{row['thumb']}?auto=compress&cs=tinysrgb&fit=crop&h=630&w=1200"
              if row["thumb"] else None)
@@ -123,12 +186,12 @@ def search(q, want_video=True, n=40, used=None):
         if h < need:
             continue
         r = _ROWS[i]
-        if f"pexels-v{r['pid']}" in used:
+        if r["cid"] in used:
             continue
         # rare words count more (a 'typewriter' beats an 'old'); a word in the title counts most
         w = sum(idf[t] * (3 if t in r["_tt"] else 2 if t in r["_tc"] else 1) for t in qt
                 if t in r["_tt"] or t in r["_tc"] or t in r["_tg"])
-        tie = int(hashlib.md5((q + r["pid"]).encode()).hexdigest()[:8], 16)
+        tie = int(hashlib.md5((q + r["cid"]).encode()).hexdigest()[:8], 16)
         ranked.append((-round(w, 1), -min(r["dur"], 20), tie, i))
     ranked.sort()
     return [candidate(_ROWS[i]) for *_, i in ranked[:n]]
@@ -184,20 +247,21 @@ def cmd_restore(a):
 
 
 def cmd_stats(a):
-    rows = load()
+    rows = use(a.set)
     used = channel_used(a.work) if a.work else set()
-    lib_used = sum(1 for r in rows if f"pexels-v{r['pid']}" in used)
+    lib_used = sum(1 for r in rows if r["cid"] in used)
     cats = {}
     for r in rows:
-        if f"pexels-v{r['pid']}" not in used:
+        if r["cid"] not in used:
             cats[r["cat"]] = cats.get(r["cat"], 0) + 1
     low = sorted(cats.items(), key=lambda x: x[1])[:10]
-    return {"library_clips": len(rows), "files": [f.name for f in sorted(LIB_DIR.glob("*.tsv.gz"))],
+    return {"library_clips": len(rows), "set": _SET, "sets": sets(),
             "used_by_channel": len(used), "library_used": lib_used, "library_left": len(rows) - lib_used,
             "categories": len(cats), "lowest_categories_left": low}
 
 
 def cmd_search(a):
+    use(a.set)
     used = channel_used(a.work) if a.work else set()
     t = time.time()
     res = search(a.q, True, a.n, used)
@@ -209,9 +273,9 @@ def cmd_search(a):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    p = sub.add_parser("stats"); p.add_argument("--work")
+    p = sub.add_parser("stats"); p.add_argument("--work"); p.add_argument("--set")
     p = sub.add_parser("search"); p.add_argument("--q", required=True); p.add_argument("--n", type=int, default=10)
-    p.add_argument("--work")
+    p.add_argument("--work"); p.add_argument("--set")
     p = sub.add_parser("record"); p.add_argument("--job", required=True)
     p = sub.add_parser("restore"); p.add_argument("--work", required=True); p.add_argument("--ids", required=True)
     a = ap.parse_args()

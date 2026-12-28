@@ -267,7 +267,7 @@ LIB_BAN = set()    # v6.2.0: the style's library_ban words: clips whose title or
 
 
 def s_library(q, want_video):
-    """v6.1.0: Arjun's own list of Pexels clips (assets/clip_library), no API request"""
+    """v6.1.0: Arjun's own clip list (assets/clip_library, the style's set), no API request"""
     res = library.search(q, want_video, 80 if LIB_BAN else 40, LIB_SKIP)
     if LIB_BAN:
         res = [c for c in res if not (library.tokens(f"{c.get('title', '')} {c.get('library', '')}") & LIB_BAN)][:40]
@@ -508,6 +508,8 @@ def setup(a):
         if bad:
             raise StepError("fetch", f"unknown source(s) {bad}: use library, pexels, pixabay, wikimedia, openverse, archive, nasa, own", retry=False)
         order = [x for x in want if x in SOURCES]
+    # v6.5: the channel's own library set (style clip_library_set; blank = pexels_batch2 as before)
+    library.use(style.get("clip_library_set"))
     # v6.1.0: the clip library goes first wherever stock video is wanted; the APIs only fill what it can't
     if getattr(a, "library", "on") != "off" and "library" not in order and any(s in order for s in ("pexels", "pixabay")):
         if library.load():
@@ -528,9 +530,19 @@ def setup(a):
     shots = []
     for sc in tl["scenes"]:
         for j, sh in enumerate(sc["shots"]):
+            lay_ = sh.get("layout", "full")
+            if lay_ == "kinetic" and style.get("kinetic_bg") == "footage":
+                # v6.5: the key line is set over dark library footage (Arjun 29 Dec), not a flat paper card:
+                # fetch a timeless mood clip for it like a plain shot (stock mode, clip library first)
+                bq = style.get("frame_bg_queries") or ["old book pages", "candle flame dark", "rain on window"]
+                k_ = int(sc["id"]) + int(style.get("recipe", {}).get("seed", 0))
+                shots.append({"sid": f"s{int(sc['id']):04d}_{j}", "scene": {**sc, "queries": [bq[k_ % len(bq)]]}, "j": j,
+                              "dur": sh["dur"], "start": sh["start"], "mode": "stock",
+                              "queries": [bq[(k_ + i) % len(bq)] for i in range(3)], "layout": "full"})
+                continue
             shots.append({"sid": f"s{int(sc['id']):04d}_{j}", "scene": sc, "j": j, "dur": sh["dur"], "start": sh["start"],
                           "mode": sc.get("visual") or a.visuals, "queries": sh.get("queries") or sc["queries"],
-                          "layout": sh.get("layout", "full")})
+                          "layout": lay_})
     return job, style, tl, order, shots
 
 
@@ -931,7 +943,16 @@ def mode_fetch(a):
         c, got = picked
         used.add(c["id"])
         extra = {"split": [("b", "pick2")], "collage": [("b", "pick2"), ("c", "pick3")]}.get(sh["layout"], [])
-        for suf, key in extra:   # the second (and third) picture of a split screen / collage
+        bg_sh = None
+        if sh["layout"] == "frame" and style.get("frame_bg") == "footage":
+            # v6.5: the moving footage behind a framed photo (Arjun 29 Dec: our library footage behind the prints,
+            # not a flat background): a timeless mood clip from the clip library, chosen per shot
+            bq = style.get("frame_bg_queries") or ["old book pages", "candle flame dark", "rain on window"]
+            k_ = int(sid[1:5]) + int(style.get("recipe", {}).get("seed", 0))
+            qs_ = [bq[(k_ + j) % len(bq)] for j in range(3)]
+            bg_sh = {**sh, "queries": qs_, "scene": {**sh["scene"], "queries": qs_}}
+            extra = [("b", "pick2")]
+        for suf, key in extra:   # the second (and third) picture of a split screen / collage (or a frame's footage)
             if existing(media_dir, sid + suf):
                 continue
             second = None
@@ -940,7 +961,10 @@ def mode_fetch(a):
                 g2 = get_asset(c2, media_dir / (sid + suf), sh["dur"])
                 second = g2 and (c2, g2)
             if not second:
-                for c2 in gather(sh, order, style, used, 6):
+                for c2 in (gather(bg_sh, [o for o in order if o == "library"] or order, style, used, 6) if bg_sh
+                           else gather(sh, order, style, used, 6)):
+                    if bg_sh and c2.get("kind") not in (None, "video"):
+                        continue
                     g2 = get_asset(c2, media_dir / (sid + suf), sh["dur"])
                     if g2:
                         second = (c2, g2)

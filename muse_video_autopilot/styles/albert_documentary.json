@@ -9,6 +9,8 @@
  "video_share": 1.0,
  "sources": [
   "library",
+  "pexels",
+  "pixabay",
   "wikimedia",
   "openverse",
   "archive"
@@ -846,5 +848,19 @@
   "prompt": "FIRST CHOICE: a real public-domain photo of Albert Einstein (Wikimedia Commons public domain or Library of Congress 'No known restrictions') placed on the RIGHT half, black and white, dark grade; if none fits, a 1900s-1950s archive-look picture of the story's object (a letter, a file, a jar, a hospital window) on the RIGHT half, the LEFT half calm and dark for big text, no text, no letters"
  },
  "flip_clips": 0.5,
- "people_rule": "named_person_on_name: whenever the narration names Albert Einstein or a family member (Mileva, Elsa, Hans Albert, Eduard, Hermann, Pauline, Maja), the shot on that name shows that person: 1) a REAL public-domain photo (row's Footage Links folder first, files named '<Person> <year>.jpg', then Wikimedia/Openverse/archive.org PD), at the right age where possible; 2) when no real photo fits the moment, a muse_image that looks like a real period photograph of that person (true likeness, right age, right place, doing only what the script says happened). AI likeness of a real person requires the upload's 'Altered or synthetic content' = Yes."
+ "people_rule": "named_person_on_name: whenever the narration names Albert Einstein or a family member (Mileva, Elsa, Hans Albert, Eduard, Hermann, Pauline, Maja), the shot on that name shows that person: 1) a REAL public-domain photo (row's Footage Links folder first, files named '<Person> <year>.jpg', then Wikimedia/Openverse/archive.org PD), at the right age where possible; 2) when no real photo fits the moment, a muse_image that looks like a real period photograph of that person (true likeness, right age, right place, doing only what the script says happened). AI likeness of a real person requires the upload's 'Altered or synthetic content' = Yes.",
+ "frame_bg": "footage",
+ "kinetic_bg": "footage",
+ "frame_bg_queries": [
+  "old book pages",
+  "candle flame dark",
+  "rain on window",
+  "hand writing with pen",
+  "old letter",
+  "pocket watch",
+  "clouds moving sky",
+  "fireplace fire",
+  "starry night sky"
+ ],
+ "clip_library_set": "all_sources"
 }
