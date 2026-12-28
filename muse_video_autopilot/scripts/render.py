@@ -173,6 +173,10 @@ def keyword_items(tl, style, captions_on, seed=0):
                 continue   # the layout card already says it, or no room left in the scene
             kind = kind_for(tt)
             dur = min(style["gfx"].get("show_s", 2.8) + (1.2 if kind == "quote" else 0), max(1.2, sc["end"] - start - 0.1))
+            if kind == "lower_third":   # v6.5: a name tag leaves at the next cut, so it never sits on another person's picture
+                cut_ = next((sh_["start"] for sh_ in sc["shots"] if sh_["start"] > start + 1.4), None)
+                if cut_ is not None:
+                    dur = min(dur, max(1.4, cut_ - start - 0.1))
             it = {"kind": kind, "text": text, "sub": sub, "start": start, "dur": dur, "emph": emph, "scene": sc["id"],
                   "scene_end": sc["end"],
                   "smart": kind in gfx.typefx.KINDS or kind in ("pop", "slide_up", "highlight")}
@@ -342,9 +346,9 @@ def motion_item(it, g, rdir, work):
 
 def word_times(job, tl, style=None):
     """[(word, t0, t1)] for the whole voice-over: from transcript.srt cues, else scene timings.
-    Styles with "word_timing": "pauses" (mentor) measure each phrase's start in the voice itself
+    Every style (v6.5; "word_timing": "cues" turns it off) measures each phrase's start in the voice itself
     (wordtime.py): found on CH-005 V0001, cue-spread timings put text 1-3 s off the spoken words."""
-    if style and style.get("word_timing") == "pauses":
+    if (style or {}).get("word_timing", "pauses") == "pauses":   # v6.5: every style (was mentor only); "cues" turns it off
         import wordtime
         try:
             ws, st, _ = wordtime.word_times(job)

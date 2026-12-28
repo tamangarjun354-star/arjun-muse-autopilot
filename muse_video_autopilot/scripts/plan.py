@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from common import (FINGERPRINT_KEEP, StepError, fingerprints, load_style, main_wrap, probe, read_json,  # noqa: E402
+from common import (FINGERPRINT_KEEP, StepError, fingerprints, load_style, log, main_wrap, probe, read_json,  # noqa: E402
                     record_fingerprint, write_json)
 
 WPM = 150
@@ -239,6 +239,91 @@ def at(pts, w):
     return pts[-1][1]
 
 
+WORD_RE = re.compile(r"[\w'’-]+")
+
+
+def split_late_cards(scenes, pts, min_lead_s=1.5):
+    """v6.5: a layout card (kinetic, stat, quote, frame, list, map...) used to open at its scene's first word,
+    so a card whose words come later in the scene showed up seconds early (found live: "But Einstein had three"
+    on screen 3.4 s before it was said). Such a scene is split at its `at` words: the words before them become
+    a plain full scene (it keeps the chapter title), and the card scene starts on the words themselves. When the
+    card's part is then too short to read, it borrows the first words of the next plain scene (the card stays up
+    while the next line is said); if it can't, the split moves back only as far as reading needs."""
+    sc = [dict(x) for x in scenes]
+    out, w, i = [], 0, 0
+
+    def wt(k):
+        return at(pts, k)
+
+    while i < len(sc):
+        s = sc[i]
+        n = len(words(s["text"]))
+        lay = s.get("layout") or "full"
+        k = anchor_offset(s.get("text", ""), s) if lay != "full" and s.get("at") else 0
+        if not k or wt(w + k) - wt(w) < min_lead_s:
+            out.append(s)
+            w += n
+            i += 1
+            continue
+        need = LAYOUT_MIN.get(lay, 3.0) + 0.4
+        end_w = w + n
+        nxt = sc[i + 1] if i + 1 < len(sc) else None
+        if wt(end_w) - wt(w + k) < need and nxt and (nxt.get("layout") or "full") == "full" and not nxt.get("chapter"):
+            nm = list(WORD_RE.finditer(nxt["text"]))
+            n2 = len(nm)
+            # it lends whole phrases only (up to a comma or a full stop), never the words its own text lands on
+            limit = n2 - 2
+            nws = words(nxt["text"])
+            for ph in [nxt.get("at"), nxt.get("pop_text")] + [x.get("at") for x in (nxt.get("texts") or [])]:
+                j_ = phrase_index(nws, str(ph)) if ph else None
+                if j_ is not None:
+                    limit = min(limit, j_)
+            ends = [j_ + 1 for j_ in range(n2 - 1) if re.search(r"[,.;:?!—]", nxt["text"][nm[j_].end():nm[j_ + 1].start()])]
+            take = next((t_ for t_ in ends if t_ <= limit and wt(end_w + t_) - wt(w + k) >= need), 0)
+            # the next scene must keep enough of its own words to stand (1.5 s), or it lends nothing
+            if take and wt(end_w + n2) - wt(end_w + take) < 1.5:
+                take = 0
+            if take:
+                cut2 = nm[take].start()
+                s["text"] = s["text"].rstrip() + " " + nxt["text"][:cut2].strip()
+                nxt["text"] = nxt["text"][cut2:].lstrip()
+                if nxt.get("texts"):
+                    nxt["texts"] = [x for x in nxt["texts"] if phrase_index(words(nxt["text"]), str(x.get("at", ""))) is not None]
+                n += take
+                end_w += take
+        while k > 0 and wt(end_w) - wt(w + k) < need:   # still short: start the card a little earlier
+            k -= 1
+        if k < 2 or wt(w + k) - wt(w) < min_lead_s:
+            out.append(s)
+            w += n
+            i += 1
+            continue
+        ms = list(WORD_RE.finditer(s["text"]))
+        cut = ms[k].start()
+        head, tail = s["text"][:cut].rstrip(), s["text"][cut:].lstrip()
+        a_ = {"text": head, "queries": s["queries"], "layout": "full"}
+        for key in ("chapter", "visual", "treatment", "letterbox"):
+            if s.get(key):
+                a_[key] = s[key]
+        if s.get("shot_queries"):
+            a_["shot_queries"] = s["shot_queries"][:1]
+        b_ = {kk: v for kk, v in s.items() if kk != "chapter"}
+        b_["text"] = tail
+        if s.get("shot_queries"):
+            b_["shot_queries"] = s["shot_queries"][1:] or s["shot_queries"]
+        for d_, txt in ((a_, head), (b_, tail)):
+            d_["texts"] = [x for x in (s.get("texts") or []) if phrase_index(words(txt), str(x.get("at", ""))) is not None]
+            if not d_["texts"]:
+                d_.pop("texts")
+        out += [a_, b_]
+        w += n
+        i += 1
+    out = [x for x in out if words(x.get("text", ""))]
+    for j, x in enumerate(out, 1):
+        x["id"] = j
+    return out
+
+
 def timeline(a):
     job = Path(a.job)
     style = load_style(a.style, a.job)
@@ -357,6 +442,18 @@ def timeline(a):
         raise StepError("plan_check", "; ".join(problems[:12]), retry=False)
 
     pts, source = time_points(job, len(plan_words), dur)
+    # v6.5: word times measured in the voice itself (wordtime.py: each phrase's start snapped to the speech onset
+    # after its pause). Found live (28 Dec 2026): with cue-level transcripts, words were spread evenly inside a
+    # 10-20 word cue and text landed up to 3-4 s before it was said.
+    try:
+        import wordtime
+        wt = wordtime.word_times(job)[0]
+        if len(wt) == len(plan_words) and wt:
+            pts = [(k, t0) for k, (_, t0, _) in enumerate(wt)] + [(len(wt), dur)]
+            source = "voice_measured"
+    except Exception as e_:   # keep the transcript timing; never fail a plan on this
+        log(f"wordtime skipped: {e_}")
+    scenes = split_late_cards(scenes, pts)
     out, w, n_shots = [], 0, 0
     for i, s in enumerate(scenes):
         n = len(words(s["text"]))
@@ -438,6 +535,16 @@ def timeline(a):
     if short:
         raise StepError("plan_check", f"scenes shorter than 1.2 s: {short[:10]} - merge them with a neighbour", retry=False)
     # v6.0.1: a card needs its time (V0010: a map scene of 2 s showed the map and a pin, never the route)
+    # v6.5: a card must not open before its words are said (found live: 3-4 s early). split_late_cards fixed
+    # what it could; what is left needs a plan change
+    early = [f"scene {o['id']} ({o['layout']}: its words '{o['card'].get('text') or o['card'].get('value') or o['card'].get('title') or ''}'"
+             f" come {o['pop_t'] - o['start']:.1f} s after the scene starts)"
+             for o in out if o["layout"] not in ("full", "bullets", "timeline")
+             and o["pop_t"] - o["start"] > 1.2 + ((float(style.get("chapter_dur", 3.0)) + 0.2) if o.get("chapter") else 0)]
+    if early:
+        raise StepError("plan_check", "cards would show before their words: " + "; ".join(early[:6]) + ". Start that scene "
+                                      "at the card's words (move the words before them into the scene before) and give it "
+                                      "enough words after them to read the card", retry=False)
     tight = [f"scene {o['id']} ({o['layout']}, {o['dur']:.1f} s, needs {LAYOUT_MIN[o['layout']]} s)" for o in out
              if o["dur"] < LAYOUT_MIN.get(o["layout"], 0)]
     if tight:
