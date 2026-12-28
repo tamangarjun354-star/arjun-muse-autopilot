@@ -246,7 +246,8 @@
  },
  "music": {
   "mood_prompt": "slow dark warm ambient, soft low piano and distant strings, reflective and mysterious, steady, not cinematic trailer, not sad, no harmonium, no vocals",
-  "volume_db": -23
+  "volume_db": -23,
+  "no_beats": true
  },
  "layout_hint": "Mostly full. Use these where the words ask for them, never on a timer: frame (the author's real public-domain photo or a book page, at most 2 per video), quote (the author's own short line, 1 every 8-12 minutes), bullets (a list the narrator counts out, e.g. the principles), and date_stamp text for a place and year when the story names them. No split, chart or map.",
  "planner_hint": "Narrator explaining one master's teaching to the viewer. Picture mix per video: about 60% real stock clips (hands writing, old books and pages, candle and lamp light, rain on a window, a lone person walking, old streets, desks, coins, nature at dusk; faces only from behind or in shadow) and about 40% muse_image pictures in an old look (oil painting, woodcut, engraving, pencil sketch, black-and-white 1920s photo style) for ideas no clip can show (the mind, the subconscious, a door opening, a wand, light from above). Never an AI picture of a real person's face; the author's face only from a real public-domain photo (frame layout). Light: low, warm or grey, never bright and clean. Vary the subject every shot; never the same kind 3 times in a row. Queries: 2-5 filmable words, e.g. 'old book pages turning', 'hand writing with pen', 'candle light dark room'. pacing: medium. structure: question_answer or case_study or investigation (not the same as the channel's last video).",

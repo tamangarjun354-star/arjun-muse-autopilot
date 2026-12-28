@@ -249,7 +249,8 @@
   },
   "music": {
     "mood_prompt": "soft calm ambient piano and warm pads, slow, gentle, peaceful, not cinematic, not sad, no harmonium, no vocals",
-    "volume_db": -22
+    "volume_db": -22,
+    "no_beats": true
   },
   "layout_hint": "Only full. No other layouts, cards or on-screen texts: the running captions carry the words.",
   "planner_hint": "Louise Hay POV talk to one listener. Every shot shows something calm and real that fits its line: nature (sea, lake, river, rain, forest, flowers, mountains, sunrise, clouds, sky), light (window light, candle, sun through leaves), and gentle life moments shown without faces (hands writing a journal, hands holding tea, feet walking on a path, a person seen from behind at a window). Never an identifiable face, never Louise Hay or any real person, no text, signs or logos in the picture, no AI/CGI or cartoon look, no holiday decoration, nothing dark, sad or scary, no city traffic or crowds. Vary the subject kind from shot to shot (sea, sky, forest, flowers, water, hands, path, light, candle, mountain, garden, room). Queries: 2-5 filmable words, e.g. 'sunlight through forest leaves', 'calm lake at sunrise', 'hands holding warm tea'. No pop_text, texts, chapters, montage or letterbox. pacing: calm. structure: letter.",

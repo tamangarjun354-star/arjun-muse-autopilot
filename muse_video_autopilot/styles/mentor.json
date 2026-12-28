@@ -253,7 +253,8 @@
    "calm reflective ambient piano, slow and warm, no vocals, not cinematic, not sad",
    "soft ambient pads with gentle felt piano, peaceful and focused, no vocals",
    "minimal warm lo-fi ambient, slow, quiet, no drums, no vocals"
-  ]
+  ],
+  "no_beats": true
  },
  "ai_image_prompt": "Photorealistic documentary photograph, natural light, real everyday life, no text, no logos:",
  "layout_hint": "Every scene layout 'full'. No stat, list, bullets, quote, split, frame or kinetic layouts: the only text on screen is the running caption and the script's [QUOTE] cards. No pop_text and no texts.",

@@ -67,6 +67,8 @@ def main():
     ap.add_argument("--mood", type=int, default=None)
     ap.add_argument("--seconds", type=float, default=None)
     ap.add_argument("--out", default="music.mp3")
+    ap.add_argument("--calm", action="store_true", help="no kick or tick at all (calm channels: a beat later in the "
+                    "video read as a song, Arjun 28 Dec 2026); a mood with a kick is swapped for a calm one")
     a = ap.parse_args()
     job = Path(a.job)
     seconds = a.seconds or probe(job / "voice.mp3")["duration"] + 4
@@ -76,6 +78,9 @@ def main():
     if not isinstance(mood_i, int):
         mood_i = rnd.randrange(len(MOODS))
     mood = MOODS[mood_i % len(MOODS)]
+    if a.calm and mood["layers"].get("kick"):
+        calm = [m for m in MOODS if not m["layers"].get("kick")]
+        mood = calm[mood_i % len(calm)]
     key = rnd.choice(sorted(KEYS))
     root = KEYS[key]
     bpm = mood["bpm"] + rnd.choice([-4, -2, 0, 2, 4])
@@ -123,6 +128,8 @@ def main():
                 arp_div = mood["arp_div"] * (2 if rnd.random() < 0.3 else 1)
                 if bar_i == 0:   # the opening: pad and bass only, the rest comes in at bar 8
                     section["arp"] = section["kick"] = 0.0
+                if a.calm:
+                    section["kick"] = 0.0
             n_bar = int(bar * SR)
             buf = np.zeros((n_bar + nr, 2))
             deg = prog[bar_i % len(prog)]

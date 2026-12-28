@@ -240,8 +240,9 @@ def shape_frames(out_dir, kind, color, half, seconds=0.36, seed=3):
     return lst
 
 
-def dust_frames(out_dir, seconds=2.0, seed=11, cover_s=40.0):
-    """film dust and the odd scratch, looping (the list repeats to cover `cover_s` seconds)"""
+def dust_frames(out_dir, seconds=2.0, seed=11, cover_s=40.0, alpha_k=1.0):
+    """film dust and the odd scratch, looping (the list repeats to cover `cover_s` seconds).
+    alpha_k < 1: a lighter dust (overlay `dust_light`, about 10-20% opacity: there, not in the way)"""
     out_dir = Path(out_dir)
     lst = out_dir / "list.ffconcat"
     if lst.exists():
@@ -258,14 +259,14 @@ def dust_frames(out_dir, seconds=2.0, seed=11, cover_s=40.0):
         for _ in range(rnd.randint(3, 9)):
             x, y, r = rnd.uniform(0, sw), rnd.uniform(0, sh), rnd.uniform(0.6, 2.2)
             c = rnd.choice([(250, 245, 235), (20, 18, 15)])
-            d.ellipse([x - r, y - r, x + r, y + r], fill=c + (rnd.randint(90, 170),))
+            d.ellipse([x - r, y - r, x + r, y + r], fill=c + (int(rnd.randint(90, 170) * alpha_k),))
         if rnd.random() < 0.18:
             x = rnd.uniform(0, sw)
-            d.line([(x, 0), (x + rnd.uniform(-6, 6), sh)], fill=(240, 235, 225, rnd.randint(40, 90)), width=1)
+            d.line([(x, 0), (x + rnd.uniform(-6, 6), sh)], fill=(240, 235, 225, int(rnd.randint(40, 90) * alpha_k)), width=1)
         if rnd.random() < 0.1:
             x, y = rnd.uniform(0, sw), rnd.uniform(0, sh)
             d.arc([x, y, x + rnd.uniform(10, 40), y + rnd.uniform(4, 18)], 0, rnd.uniform(90, 250),
-                  fill=(235, 230, 220, 110), width=1)
+                  fill=(235, 230, 220, int(110 * alpha_k)), width=1)
         fn = f"d{i:03d}.png"
         img.save(out_dir / fn, compress_level=1)
         names.append(fn)
@@ -273,6 +274,42 @@ def dust_frames(out_dir, seconds=2.0, seed=11, cover_s=40.0):
     for _ in range(int(cover_s / seconds) + 1):
         for fn in names:
             lines += [f"file '{fn}'", f"duration {1 / 12:.6f}"]
+    lines.append(f"file '{names[-1]}'")
+    lst.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return lst
+
+
+def flecks_frames(out_dir, seed=7, cover_s=40.0, period=12.0, fps=20, count=34, alpha=(22, 52)):
+    """slow falling specks of light (old-film snow / floating dust), very faint (about 10-20% opacity), looping
+    without a seam: every speck falls exactly one screen height per `period` seconds, with a small sway"""
+    out_dir = Path(out_dir)
+    lst = out_dir / "list.ffconcat"
+    if lst.exists():
+        return lst
+    out_dir.mkdir(parents=True, exist_ok=True)
+    from PIL import ImageDraw, ImageFilter
+    rnd = random.Random(seed)
+    sw, sh = 960, 540
+    specks = [(rnd.uniform(0, sw), rnd.uniform(0, sh), rnd.uniform(0.7, 2.0), rnd.randint(*alpha),
+               rnd.uniform(4, 14), rnd.uniform(0, 6.283), rnd.choice((1, 1, 2))) for _ in range(count)]
+    n = int(period * fps)
+    names = []
+    for i in range(n):
+        ph = i / n
+        img = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        for x0, y0, r, al, sway, p0, laps in specks:
+            y = (y0 + ph * sh * laps) % sh
+            x = x0 + sway * math.sin(p0 + ph * 6.283 * laps)
+            d.ellipse([x - r, y - r, x + r, y + r], fill=(245, 240, 230, al))
+        img = img.filter(ImageFilter.GaussianBlur(0.6))
+        fn = f"f{i:03d}.png"
+        img.save(out_dir / fn, compress_level=1)
+        names.append(fn)
+    lines = ["ffconcat version 1.0"]
+    for _ in range(int(cover_s / period) + 1):
+        for fn in names:
+            lines += [f"file '{fn}'", f"duration {1 / fps:.6f}"]
     lines.append(f"file '{names[-1]}'")
     lst.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return lst

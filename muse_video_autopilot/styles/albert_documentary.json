@@ -1,7 +1,7 @@
 {
  "name": "albert_documentary",
  "label": "Albert Documentary (true Einstein stories from real letters and records)",
- "description": "Fact documentary about Albert Einstein's real life (letters, family, last days, FBI file, Israel, brain, Nobel money), told by a narrator in a Netflix / Dhruv Rathee-style archive look: REAL public-domain archive photos (Einstein, his family, Zurich, Bern, Berlin, Princeton) as framed prints and slow Ken Burns, period AI pictures with no faces (rooms, desks, letters, hospital corridors, trains, streets seen from far), and timeless no-people clips from the clip library, in a cold archive black-and-white or a soft sepia grade with dust, grain and vignette. On screen: typewriter place/year labels, letter quote cards with the date, number stat cards, timelines of dates, maps of the places, chapter cards, and small plain captions. Built for channel CH-006 Albert's Notebook (28 Dec 2026).",
+ "description": "Fact documentary about Albert Einstein's real life (letters, family, last days, FBI file, Israel, brain, Nobel money), told by a narrator in a Netflix / Dhruv Rathee-style archive look: REAL public-domain archive photos (Einstein, his family, Zurich, Bern, Berlin, Princeton) as framed prints and slow Ken Burns, period AI pictures with no faces (rooms, desks, letters, hospital corridors, trains, streets seen from far), and timeless no-people clips from the clip library, in a cold archive black-and-white or a soft sepia grade with dust, grain and vignette. On screen: typewriter place/year labels, letter quote cards with the date, number stat cards, timelines of dates, maps of the places, chapter cards, and small plain captions. Built for channel CH-006 Albert's Notebook (28 Dec 2026). Every video: one of 6 vintage grades, a faint overlay (light film dust or slow falling flecks, about 10-20% opacity), photo moves picked at random per photo with a gentle ease (push, pull, pans, diagonal, rise), half the stock clips mirrored, and music checked for beats over its whole length (a track that turns into a beat later is cut to its calm part or replaced).",
  "pace": {
   "min_shot_s": 4.5,
   "max_shot_s": 8.0
@@ -25,8 +25,10 @@
  },
  "letterbox": 0,
  "motion": {
-  "zoom": 0.06,
-  "pan": true
+  "zoom": 0.07,
+  "pan": true,
+  "moves": "random",
+  "ease": true
  },
  "transitions": {
   "scene": [
@@ -243,13 +245,14 @@
  },
  "music": {
   "mood_prompt": "slow investigative documentary score, soft felt piano, low warm strings, a quiet steady pulse, serious and human, not a movie trailer, no big drums, no vocals, no harmonium",
-  "volume_db": -24
+  "volume_db": -24,
+  "no_beats": true
  },
  "layout_hint": "Documentary mix. Use these where the words ask for them, never on a timer: frame for a REAL public-domain photo of Einstein, his family or a real document (2-6 per video, from the row's Footage Links folder first, then Wikimedia/Openverse/archive.org public domain); quote for a REAL line from a letter or record with its date in `who` (e.g. 'Letter to Eduard, 5 Feb 1930'), 1 every 3-5 minutes; stat for a striking sourced number ($2,892,500 / 1,427 pages / 1,230 g); timeline when the script walks through 3-6 dates; map when the story moves between places (Ulm, Zurich, Bern, Novi Sad, Berlin, Princeton) with real coordinates; kinetic for the one key sentence of a chapter; date_stamp pop_text (text_type place or year) whenever the script names a place or a year; a chapter title at each new part. No bullets unless the script counts out a list. No split or chart unless the script compares sourced figures.",
- "planner_hint": "Narrator telling ONE true, documented Albert Einstein story to one viewer (never Einstein speaking). Picture mix per video: about 35% REAL public-domain archive photos (Einstein at different ages, Mileva, Elsa, Hans Albert, Eduard, the Patent Office, ETH Zurich, Princeton, old Zurich/Bern/Berlin streets, newspaper pages, letters) shown as frame prints or with treatment archive_print/kenburns; about 45% muse_image pictures in a 1900s-1950s photo look for moments no photo exists of (a desk with a letter and a fountain pen, a hospital corridor at night, a clinic window in Zurich, an empty lecture hall, a train platform in steam, a typewriter in an FBI office, a jar on a shelf, a telegram), people only from behind, in shadow or small; and about 20% clip scenes (visual stock) from Arjun's clip library, ONLY timeless no-people subjects: 'candle flame dark', 'old book pages', 'hand writing with pen', 'rain on window', 'pocket watch', 'clouds moving sky', 'starry night sky', 'old letter', 'fireplace fire'. Never 2 clip scenes in a row. Never an AI picture of Einstein's or any real person's face; a real person's face ONLY from a real public-domain photo. Vary the subject every shot; never the same kind 3 times in a row. pacing: medium (calm for death, illness and family pain). structure: story, investigation, letter, myth_vs_fact or case_study, not the same as the channel's last video.",
+ "planner_hint": "Narrator telling ONE true, documented Albert Einstein story to one viewer (never Einstein speaking). Picture mix per video: about 35% REAL public-domain archive photos (Einstein at different ages, Mileva, Elsa, Hans Albert, Eduard, the Patent Office, ETH Zurich, Princeton, old Zurich/Bern/Berlin streets, newspaper pages, letters) shown as frame prints or with treatment archive_print/kenburns; about 45% muse_image pictures in a 1900s-1950s photo look for moments no photo exists of (a desk with a letter and a fountain pen, a hospital corridor at night, a clinic window in Zurich, an empty lecture hall, a train platform in steam, a typewriter in an FBI office, a jar on a shelf, a telegram), people only from behind, in shadow or small; and about 20% clip scenes (visual stock) from Arjun's clip library, ONLY timeless no-people subjects: 'candle flame dark', 'old book pages', 'hand writing with pen', 'rain on window', 'pocket watch', 'clouds moving sky', 'starry night sky', 'old letter', 'fireplace fire'. Never 2 clip scenes in a row, and never at a fixed rhythm: place them where the story pauses (time passing, night, waiting, a letter being written), at uneven gaps. Never an AI picture of Einstein's or any real person's face; a real person's face ONLY from a real public-domain photo. Vary the subject every shot; never the same kind 3 times in a row. pacing: medium (calm for death, illness and family pain). structure: story, investigation, letter, myth_vs_fact or case_study, not the same as the channel's last video.",
  "ai_image_prompt": "Archive photograph look, 1900s-1950s, black and white or soft faded sepia, real film grain, natural light, one clear subject, documentary realism, no text, no letters, no logos, no famous person's face, no faces in close-up, style: ",
  "variety": {
-  "_note": "albert_documentary: these pools only. Captions: small plain lines (caption_sets). Real faces only from real public-domain photos.",
+  "_note": "albert_documentary: these pools only. Every video: one vintage grade (6), a texture, a faint overlay (light film dust or falling flecks, ~10-20% opacity), random eased photo moves, half the stock clips mirrored. Real faces only from real public-domain photos.",
   "grades": [
    {
     "name": "archive_bw",
@@ -286,6 +289,24 @@
     "gamma": 1.04,
     "sepia": 0.2,
     "extra": "colorbalance=rs=0.03:gs=0.01:bs=-0.02"
+   },
+   {
+    "name": "silver_gelatin",
+    "contrast": 1.12,
+    "brightness": -0.01,
+    "saturation": 0.0,
+    "gamma": 1.0,
+    "sepia": 0.08,
+    "extra": "colorbalance=rs=0.01:bs=0.01"
+   },
+   {
+    "name": "warm_newsprint",
+    "contrast": 1.05,
+    "brightness": 0.02,
+    "saturation": 0.18,
+    "gamma": 1.06,
+    "sepia": 0.38,
+    "extra": "colorbalance=rs=0.04:gs=0.02:bs=-0.04"
    }
   ],
   "texture": [
@@ -693,6 +714,14 @@
     "body_font": "Inter.ttf",
     "body_weight": "Medium"
    }
+  ],
+  "overlays": [
+   {
+    "name": "dust_light"
+   },
+   {
+    "name": "flecks"
+   }
   ]
  },
  "max_plain_s": 20,
@@ -815,5 +844,6 @@
   "lines": 3,
   "upper": true,
   "prompt": "FIRST CHOICE: a real public-domain photo of Albert Einstein (Wikimedia Commons public domain or Library of Congress 'No known restrictions') placed on the RIGHT half, black and white, dark grade; if none fits, a 1900s-1950s archive-look picture of the story's object (a letter, a file, a jar, a hospital window) on the RIGHT half, the LEFT half calm and dark for big text, never an AI face, no text, no letters"
- }
+ },
+ "flip_clips": 0.5
 }

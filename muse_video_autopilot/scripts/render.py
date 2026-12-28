@@ -654,6 +654,33 @@ def mix_audio(job, style, music, sfx_wav, music_db=None, tl=None, voice=None, ou
     return out
 
 
+def calm_music(job, rdir, tracks):
+    """styles with music.no_beats (calm channels): every track is checked over its whole length (music_check.py).
+    A track that turns into a beat / song later keeps only its calm opening (looped by the mix) when that is
+    90 s or more; otherwise a calm track is made with music_gen.py --calm. Found live: videos calm at the start
+    with a beat song near the end (Arjun, 28 Dec 2026)."""
+    import music_check
+    out, fixes = [], []
+    for k, t in enumerate(tracks):
+        r = music_check.check(t)
+        if not r.get("ok") or not r["beat"]:
+            out.append(t)
+            continue
+        dst = rdir / f"music_calm_{k}.mp3"
+        calm = r["calm_until_s"] - 3
+        if calm >= 90:
+            run(["ffmpeg", "-y", "-v", "error", "-i", str(t), "-t", f"{calm:.2f}", "-af",
+                 f"afade=t=in:d=2,afade=t=out:st={calm - 4:.2f}:d=4", "-c:a", "libmp3lame", "-b:a", "192k", str(dst)],
+                "render_audio", timeout=600)
+            fixes.append({"track": Path(t).name, "beat_from_s": r["calm_until_s"], "fix": f"kept the calm first {calm:.0f} s"})
+        else:
+            run([sys.executable, str(Path(__file__).resolve().parent / "music_gen.py"), "--job", str(job), "--calm",
+                 "--mood", str(k * 2), "--out", str(dst)], "render_audio", timeout=1800)
+            fixes.append({"track": Path(t).name, "beat_from_s": r["calm_until_s"], "fix": "replaced by a calm generated track"})
+        out.append(dst)
+    return out, fixes
+
+
 # ---------- one shot ----------
 
 def video_input(src, info, D):
@@ -935,18 +962,26 @@ def shot_graph(s, src, info, style, tin, tout, overlays, srcs=None):
         return inp, ";".join(fc)
     if still:
         z = mo.get("zoom", 0.06)
-        k = s["k"] % 5
+        k = s["move"] if s.get("move") is not None else s["k"] % 5
         P = "*(1+0.16*pow(max(0,1-on/9),2))" if punch else ""
         u = f"(on/{N})"
+        if mo.get("ease"):   # v6.5: gentle ease in and out (35% linear + 65% cosine): moves start and settle softly
+            u = f"(0.35*on/{N}+0.65*(0.5-0.5*cos(PI*on/{N})))"
         m = 0.5 / (1 + z)            # half the window, as a fraction of the picture, at the pans' zoom
         cx, cy = "0.5", "0.5"
-        if k in (0, 3):      # push in
+        if k == 5:           # diagonal: push in while drifting from lower left to upper right
+            zx, cx, cy = f"(1+{z}*{u}){P}", f"(0.47+0.06*{u})", f"(0.53-0.06*{u})"
+        elif k == 6:         # pull out from the upper third (a portrait's face first, then the whole print)
+            zx, cy = f"({1 + z * 1.4}-{z * 1.4}*{u}){P}", f"(0.42+0.08*{u})"
+        elif k == 7:         # slow rise: tilt up the picture at a fixed small zoom
+            zx, cy = f"({1 + z}){P}", f"({1 - m}-{1 - 2 * m}*{u})"
+        elif k in (0, 3):    # push in
             zx = f"(1+{z}*{u}){P}"
         elif k == 1:         # pull out
             zx = f"({1 + z}-{z}*{u}){P}"
         elif k == 2 and mo.get("pan", True):   # pan left -> right
             zx, cx = f"({1 + z}){P}", f"({m}+{1 - 2 * m}*{u})"
-        elif mo.get("pan", True):              # pan right -> left, slight rise
+        elif k == 4 and mo.get("pan", True):   # pan right -> left, slight rise
             zx, cx, cy = f"({1 + z}){P}", f"({1 - m}-{1 - 2 * m}*{u})", f"(0.5+{0.5 - m}*(0.2-0.4*{u}))"
         else:
             zx = f"(1+{z}*{u}){P}"
@@ -967,6 +1002,8 @@ def shot_graph(s, src, info, style, tin, tout, overlays, srcs=None):
                     f"crop={W}:{H}:x='(iw-ow)*({0.5 - 0.5 * dx}+{dx}*t/{D:.3f})':y='(ih-oh)/2',setsar=1")
         else:
             base = f"[0:v]{slow},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},setsar=1"
+        if s.get("flip"):    # v6.5: a mirrored stock clip (style flip_clips), never a real photo or archive film
+            base += ",hflip"
         if punch:
             base += "," + kenburns("(1+0.16*pow(max(0,1-on/9),2))")
         if s.get("treatment") == "tilt_shift":   # miniature look for aerials: soft top and bottom, punchier colour
@@ -1155,12 +1192,17 @@ def main(a):
     texture = None
     if style.get("overlay") == "dust":
         texture = fx.dust_frames(rdir / "fx" / "dust", seed=seed % 83)
+    elif style.get("overlay") == "dust_light":
+        texture = fx.dust_frames(rdir / "fx" / "dust_light", seed=seed % 83, alpha_k=0.45)
+    elif style.get("overlay") == "flecks":
+        texture = fx.flecks_frames(rdir / "fx" / "flecks", seed=seed % 71)
     elif style.get("overlay") == "paper":
         texture = fx.paper_overlay(rdir / "fx" / "paper", seed=seed % 79)
 
     # segments
     seg_list, t0 = [], time.time()
     done_now = 0
+    last_move, n_flip = None, 0
     for i, s in enumerate(shots):
         tin = trans[i - 1] if i > 0 else ("fade" if not a.title else "cut")
         tout = trans[i] if i < len(shots) - 1 else "fade"
@@ -1169,6 +1211,17 @@ def main(a):
         else:
             src = (job / "media" / media[s["sid"]]["file"]).resolve()
             info = probe(src)
+        mrnd = random.Random(seed * 1009 + i)
+        if style["motion"].get("moves") == "random" and info and (info["is_image"] or not info["duration"]):
+            # v6.5: each photo gets a move picked at random for this video (push, pull, pans, diagonal, rise),
+            # never the same move twice in a row, instead of the fixed push / pull / pan cycle
+            pool = [m_ for m_ in range(8) if m_ != last_move and (style["motion"].get("pan", True) or m_ in (0, 1, 3, 5, 6))]
+            s["move"] = last_move = mrnd.choice(pool)
+        if (style.get("flip_clips") and info and not info["is_image"] and info["duration"]
+                and str(media[s["sid"]].get("source", "")) in ("library", "pexels", "pixabay")
+                and mrnd.random() < float(style["flip_clips"])):
+            s["flip"] = True
+            n_flip += 1
         if info and (info["is_image"] or not info["duration"]):
             src = prep_image(src, job / "media" / f"{s['sid']}.prep.jpg")
             if s.get("treatment") in ("lighttable", "archive_print"):
@@ -1240,6 +1293,9 @@ def main(a):
             if not mp.exists() or not probe(mp)["has_audio"]:
                 raise StepError("render_audio", f"music file not usable: {mp}", retry=False)
             music.append(mp)
+    music_fix = []
+    if music and style.get("music", {}).get("no_beats"):
+        music, music_fix = calm_music(job, rdir, music)
     sfx_wav, n_ev = None, 0
     if a.sfx == "on":
         lib = fx.sfx_library(work, a.sfx_source)
@@ -1293,7 +1349,7 @@ def main(a):
             "shots": len(shots), "transitions": counts, "text_items": sum(1 for it in items if it["kind"] != "caption"),
             "layouts": {k: sum(1 for s in shots if s["layout"] == k) for k in sorted({s["layout"] for s in shots})},
             "motion_fallbacks": MOTION_FALLBACKS, "pacing": tl.get("pacing", ""),
-            "music_tracks": len(music or []), "music_levels_db": MUSIC_LEVELS,
+            "music_tracks": len(music or []), "music_levels_db": MUSIC_LEVELS, "music_beat_fix": music_fix, "flipped_clips": n_flip,
             "text_effects": {k: sum(1 for it in items if it["kind"] == k) for k in sorted({it["kind"] for it in items})
                              if k not in ("caption", "title", "chapter")},
             "text_positions": {k: sum(1 for it in items if it.get("smart") and it.get("position") == k)
