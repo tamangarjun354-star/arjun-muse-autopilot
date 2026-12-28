@@ -102,6 +102,43 @@ def check_script(a):
     return res
 
 
+CUE_RE = re.compile(r"^\s*\\?\[\s*(CARD|PHOTO|LETTER|QUOTE)\s*:\s*(.*?)\s*\\?\]\s*$", re.I)
+
+
+def cues(a):
+    """Claude's albert_documentary scripts carry cue lines ([CARD: ..], [PHOTO: ..], [LETTER: ..], [QUOTE: ..]).
+    Move them out of script.txt (the narrator never reads them) into cues.json, each with the words it lands on."""
+    p = Path(a.job) / "script.txt"
+    if not p.exists():
+        raise StepError("cues", "script.txt missing", retry=False)
+    lines = p.read_text(encoding="utf-8").replace("\\[", "[").replace("\\]", "]").splitlines()
+    keep, found, pending = [], [], []
+    for ln in lines:
+        m = CUE_RE.match(ln)
+        if m:
+            pending.append({"type": m.group(1).upper(), "text": m.group(2).replace("\\", "")})
+            continue
+        if pending and ln.strip():
+            at_words = " ".join(words(ln)[:6])
+            word_index = len(words("\n".join(keep)))
+            for c in pending:
+                c.update(at=at_words, word_index=word_index)
+            found.extend(pending); pending = []
+        keep.append(ln)
+    for c in pending:   # cue lines at the very end
+        c.update(at="", word_index=len(words("\n".join(keep)))); found.append(c)
+    left = [ln for ln in keep if re.search(r"\[[^\]]{0,60}\]", ln)]
+    if left:
+        raise StepError("cues", f"bracket text left in the script: {left[0].strip()[:70]}", retry=False)
+    text = "\n".join(keep).strip() + "\n"
+    p.write_text(text, encoding="utf-8")
+    write_json(Path(a.job) / "cues.json", {"cues": found})
+    by = {}
+    for c in found:
+        by[c["type"]] = by.get(c["type"], 0) + 1
+    return {"cues": len(found), "by_type": by, "words": len(words(text)), "cues_file": str(Path(a.job) / "cues.json")}
+
+
 # ---------- timeline ----------
 
 def parse_srt(path):
@@ -609,10 +646,13 @@ def timeline(a):
 def cli():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
+    x = sp.add_parser("cues"); x.add_argument("--job", required=True)
     x = sp.add_parser("check-script"); x.add_argument("--job", required=True); x.add_argument("--minutes", type=float)
     x.add_argument("--voice"); x.add_argument("--speed", type=float, default=1.0)
     x = sp.add_parser("timeline"); x.add_argument("--job", required=True); x.add_argument("--style", required=True)
     a = ap.parse_args()
+    if a.cmd == "cues":
+        return cues(a)
     return check_script(a) if a.cmd == "check-script" else timeline(a)
 
 
