@@ -1,0 +1,819 @@
+{
+ "name": "albert_documentary",
+ "label": "Albert Documentary (true Einstein stories from real letters and records)",
+ "description": "Fact documentary about Albert Einstein's real life (letters, family, last days, FBI file, Israel, brain, Nobel money), told by a narrator in a Netflix / Dhruv Rathee-style archive look: REAL public-domain archive photos (Einstein, his family, Zurich, Bern, Berlin, Princeton) as framed prints and slow Ken Burns, period AI pictures with no faces (rooms, desks, letters, hospital corridors, trains, streets seen from far), and timeless no-people clips from the clip library, in a cold archive black-and-white or a soft sepia grade with dust, grain and vignette. On screen: typewriter place/year labels, letter quote cards with the date, number stat cards, timelines of dates, maps of the places, chapter cards, and small plain captions. Built for channel CH-006 Albert's Notebook (28 Dec 2026).",
+ "pace": {
+  "min_shot_s": 4.5,
+  "max_shot_s": 8.0
+ },
+ "video_share": 1.0,
+ "sources": [
+  "library",
+  "wikimedia",
+  "openverse",
+  "archive"
+ ],
+ "grade": {
+  "contrast": 1.08,
+  "brightness": 0.0,
+  "saturation": 0.25,
+  "gamma": 1.04,
+  "sepia": 0.3,
+  "grain": 9,
+  "vignette": 0.42,
+  "extra": "colorbalance=rs=0.03:bs=-0.03"
+ },
+ "letterbox": 0,
+ "motion": {
+  "zoom": 0.06,
+  "pan": true
+ },
+ "transitions": {
+  "scene": [
+   [
+    "fade",
+    4
+   ],
+   [
+    "cut",
+    2
+   ],
+   [
+    "film_burn",
+    1
+   ]
+  ],
+  "shot": [
+   [
+    "cut",
+    4
+   ],
+   [
+    "fade",
+    2
+   ]
+  ],
+  "dur": 0.6
+ },
+ "leak_palette": [
+  [
+   255,
+   226,
+   180
+  ],
+  [
+   240,
+   235,
+   225
+  ]
+ ],
+ "captions_default": "full",
+ "intro": {
+  "dur": 0.0,
+  "sub": ""
+ },
+ "chapter_dur": 3.5,
+ "kind_map": {
+  "year": "date_stamp",
+  "date": "date_stamp",
+  "place": "date_stamp",
+  "name": "lower_third",
+  "number": "counter",
+  "keyword": "slide_up",
+  "fact": "highlight",
+  "quote": "quote"
+ },
+ "gfx": {
+  "font": "Oswald.ttf",
+  "weight": "Bold",
+  "size": 80,
+  "color": "#F2EEE6",
+  "accent": "#C9A86A",
+  "uppercase": true,
+  "shadow": {
+   "blur": 16,
+   "offset": [
+    0,
+    6
+   ],
+   "alpha": 0.8
+  },
+  "position": "lower_center",
+  "show_s": 3.0,
+  "in_s": 0.5,
+  "out_s": 0.4,
+  "positions": {
+   "slide_up": "lower_center",
+   "highlight": "lower_center",
+   "pop": "lower_center",
+   "date_stamp": "top_left",
+   "typewriter": "top_left",
+   "counter": "center"
+  },
+  "stamp_font": "SpecialElite.ttf",
+  "stamp_box": {
+   "color": "#000000",
+   "alpha": 0.0,
+   "radius": 0,
+   "pad": [
+    10,
+    6
+   ]
+  },
+  "lower_third": {
+   "font": "Inter.ttf",
+   "weight": "ExtraBold",
+   "size": 56,
+   "bar": "#1A1410",
+   "bar_alpha": 0.9,
+   "color": "#FFFFFF",
+   "sub_font": "Inter.ttf",
+   "sub_weight": "Medium",
+   "sub_size": 34,
+   "sub_color": "#E0A526"
+  },
+  "caption": {
+   "font": "Inter.ttf",
+   "weight": "SemiBold",
+   "size": 44,
+   "color": "#F4F1EA",
+   "hl_color": "#F4F1EA",
+   "box": null,
+   "max_words": 8,
+   "stroke": 0,
+   "name": "A01",
+   "label": "A01 Inter small white bottom",
+   "uppercase": false,
+   "hl_colors": [
+    "#F4F1EA"
+   ],
+   "hl_box": null,
+   "dim_future": false,
+   "stroke_color": "#000000",
+   "soft_shadow": {
+    "blur": 6,
+    "alpha": 0.9,
+    "offset": [
+     0,
+     2
+    ],
+    "spread": 3
+   },
+   "box_w": 0.8,
+   "pos": "bottom"
+  },
+  "title_card": {
+   "font": "Oswald.ttf",
+   "weight": "Bold",
+   "size": 112,
+   "uppercase": true,
+   "dim_alpha": 0.55,
+   "sub_font": "Inter.ttf",
+   "sub_size": 36
+  },
+  "quote": {
+   "font": "PlayfairDisplay-Italic.ttf",
+   "weight": "Regular",
+   "size": 54,
+   "card": "#0C0B0A",
+   "card_alpha": 0.88
+  },
+  "layout": {
+   "display_font": "Oswald.ttf",
+   "body_font": "Inter.ttf"
+  }
+ },
+ "sfx_map": {
+  "light_leak": [
+   "whoosh_soft",
+   -14
+  ],
+  "film_burn": [
+   "whoosh_soft",
+   -14
+  ],
+  "whip": [
+   "whoosh",
+   -12
+  ],
+  "zoom_punch": [
+   "hit",
+   -15
+  ],
+  "text_date_stamp": [
+   "type",
+   -18
+  ],
+  "text_lower_third": [
+   "swipe",
+   -16
+  ],
+  "text_counter": [
+   "tick",
+   -16
+  ],
+  "text_slide_up": [
+   "swipe",
+   -18
+  ],
+  "text_highlight": [
+   "swipe",
+   -17
+  ],
+  "text_quote": [
+   "paper",
+   -15
+  ],
+  "text_title": [
+   "riser",
+   -11
+  ],
+  "text_chapter": [
+   "hit_soft",
+   -10
+  ],
+  "text_list_item": [
+   "hit_soft",
+   -14
+  ],
+  "text_stat": [
+   "tick",
+   -15
+  ]
+ },
+ "music": {
+  "mood_prompt": "slow investigative documentary score, soft felt piano, low warm strings, a quiet steady pulse, serious and human, not a movie trailer, no big drums, no vocals, no harmonium",
+  "volume_db": -24
+ },
+ "layout_hint": "Documentary mix. Use these where the words ask for them, never on a timer: frame for a REAL public-domain photo of Einstein, his family or a real document (2-6 per video, from the row's Footage Links folder first, then Wikimedia/Openverse/archive.org public domain); quote for a REAL line from a letter or record with its date in `who` (e.g. 'Letter to Eduard, 5 Feb 1930'), 1 every 3-5 minutes; stat for a striking sourced number ($2,892,500 / 1,427 pages / 1,230 g); timeline when the script walks through 3-6 dates; map when the story moves between places (Ulm, Zurich, Bern, Novi Sad, Berlin, Princeton) with real coordinates; kinetic for the one key sentence of a chapter; date_stamp pop_text (text_type place or year) whenever the script names a place or a year; a chapter title at each new part. No bullets unless the script counts out a list. No split or chart unless the script compares sourced figures.",
+ "planner_hint": "Narrator telling ONE true, documented Albert Einstein story to one viewer (never Einstein speaking). Picture mix per video: about 35% REAL public-domain archive photos (Einstein at different ages, Mileva, Elsa, Hans Albert, Eduard, the Patent Office, ETH Zurich, Princeton, old Zurich/Bern/Berlin streets, newspaper pages, letters) shown as frame prints or with treatment archive_print/kenburns; about 45% muse_image pictures in a 1900s-1950s photo look for moments no photo exists of (a desk with a letter and a fountain pen, a hospital corridor at night, a clinic window in Zurich, an empty lecture hall, a train platform in steam, a typewriter in an FBI office, a jar on a shelf, a telegram), people only from behind, in shadow or small; and about 20% clip scenes (visual stock) from Arjun's clip library, ONLY timeless no-people subjects: 'candle flame dark', 'old book pages', 'hand writing with pen', 'rain on window', 'pocket watch', 'clouds moving sky', 'starry night sky', 'old letter', 'fireplace fire'. Never 2 clip scenes in a row. Never an AI picture of Einstein's or any real person's face; a real person's face ONLY from a real public-domain photo. Vary the subject every shot; never the same kind 3 times in a row. pacing: medium (calm for death, illness and family pain). structure: story, investigation, letter, myth_vs_fact or case_study, not the same as the channel's last video.",
+ "ai_image_prompt": "Archive photograph look, 1900s-1950s, black and white or soft faded sepia, real film grain, natural light, one clear subject, documentary realism, no text, no letters, no logos, no famous person's face, no faces in close-up, style: ",
+ "variety": {
+  "_note": "albert_documentary: these pools only. Captions: small plain lines (caption_sets). Real faces only from real public-domain photos.",
+  "grades": [
+   {
+    "name": "archive_bw",
+    "contrast": 1.1,
+    "brightness": 0.0,
+    "saturation": 0.0,
+    "gamma": 1.03,
+    "sepia": 0.0,
+    "extra": "colorbalance=bs=0.02"
+   },
+   {
+    "name": "soft_sepia",
+    "contrast": 1.06,
+    "brightness": 0.01,
+    "saturation": 0.3,
+    "gamma": 1.05,
+    "sepia": 0.5,
+    "extra": "colorbalance=rs=0.05:bs=-0.05"
+   },
+   {
+    "name": "cold_archive",
+    "contrast": 1.08,
+    "brightness": 0.0,
+    "saturation": 0.22,
+    "gamma": 1.02,
+    "sepia": 0.15,
+    "extra": "colorbalance=rs=-0.02:bs=0.04:bm=0.02"
+   },
+   {
+    "name": "princeton_fifties",
+    "contrast": 1.05,
+    "brightness": 0.01,
+    "saturation": 0.42,
+    "gamma": 1.04,
+    "sepia": 0.2,
+    "extra": "colorbalance=rs=0.03:gs=0.01:bs=-0.02"
+   }
+  ],
+  "texture": [
+   {
+    "name": "dust_film",
+    "grain": 10,
+    "vignette": 0.45
+   },
+   {
+    "name": "fine_grain",
+    "grain": 7,
+    "vignette": 0.38
+   },
+   {
+    "name": "deep_vignette",
+    "grain": 9,
+    "vignette": 0.55
+   }
+  ],
+  "transitions": [
+   {
+    "name": "doc_cut",
+    "scene": [
+     [
+      "fade",
+      3
+     ],
+     [
+      "cut",
+      3
+     ]
+    ],
+    "shot": [
+     [
+      "cut",
+      5
+     ],
+     [
+      "fade",
+      1
+     ]
+    ],
+    "dur": 0.5
+   },
+   {
+    "name": "archive_dip",
+    "scene": [
+     [
+      "fade",
+      4
+     ],
+     [
+      "film_burn",
+      1
+     ]
+    ],
+    "shot": [
+     [
+      "cut",
+      4
+     ],
+     [
+      "fade",
+      2
+     ]
+    ],
+    "dur": 0.6
+   },
+   {
+    "name": "slow_fade",
+    "scene": [
+     [
+      "fade",
+      5
+     ],
+     [
+      "cut",
+      1
+     ]
+    ],
+    "shot": [
+     [
+      "fade",
+      3
+     ],
+     [
+      "cut",
+      3
+     ]
+    ],
+    "dur": 0.7
+   }
+  ],
+  "treatments": {
+   "still": [
+    [
+     "kenburns",
+     4
+    ],
+    [
+     "archive_print",
+     2
+    ],
+    [
+     "lighttable",
+     1
+    ]
+   ],
+   "video": [
+    [
+     "plain",
+     2
+    ],
+    [
+     "drift",
+     1
+    ]
+   ],
+   "aerial_video": [
+    [
+     "plain",
+     1
+    ]
+   ],
+   "archive_film": [
+    [
+     "newsreel",
+     1
+    ]
+   ]
+  },
+  "pacing": [
+   {
+    "name": "medium"
+   },
+   {
+    "name": "calm"
+   }
+  ],
+  "music_moods": [
+   {
+    "name": "investigation_piano",
+    "prompt": "slow investigative documentary score, soft felt piano, low strings, quiet steady pulse, serious, not a trailer, no drums, no vocals, no harmonium"
+   },
+   {
+    "name": "letters_strings",
+    "prompt": "gentle string quartet and soft piano, reflective, warm and human, like reading old letters, not sad, not cinematic, no vocals, no harmonium"
+   },
+   {
+    "name": "archive_ambient",
+    "prompt": "calm ambient documentary bed, soft pads, distant piano notes, curious and steady, no beat, no vocals, no harmonium"
+   }
+  ],
+  "caption_sets": [
+   {
+    "weight": "SemiBold",
+    "size": 44,
+    "uppercase": false,
+    "color": "#F4F1EA",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 6,
+     "alpha": 0.9,
+     "offset": [
+      0,
+      2
+     ],
+     "spread": 3
+    },
+    "max_words": 8,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "A01",
+    "label": "A01 Inter small plain",
+    "font": "Inter.ttf",
+    "hl_color": "#F4F1EA",
+    "hl_colors": [
+     "#F4F1EA"
+    ]
+   },
+   {
+    "weight": "SemiBold",
+    "size": 44,
+    "uppercase": false,
+    "color": "#F4F1EA",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 6,
+     "alpha": 0.9,
+     "offset": [
+      0,
+      2
+     ],
+     "spread": 3
+    },
+    "max_words": 8,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "A02",
+    "label": "A02 FiraSans-SemiBold small plain",
+    "font": "FiraSans-SemiBold.ttf",
+    "hl_color": "#F4F1EA",
+    "hl_colors": [
+     "#F4F1EA"
+    ]
+   },
+   {
+    "weight": "SemiBold",
+    "size": 42,
+    "uppercase": false,
+    "color": "#F4F1EA",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 6,
+     "alpha": 0.9,
+     "offset": [
+      0,
+      2
+     ],
+     "spread": 3
+    },
+    "max_words": 8,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "A03",
+    "label": "A03 Montserrat small plain",
+    "font": "Montserrat.ttf",
+    "hl_color": "#F4F1EA",
+    "hl_colors": [
+     "#F4F1EA"
+    ]
+   },
+   {
+    "weight": "Medium",
+    "size": 42,
+    "uppercase": false,
+    "color": "#EDE6D6",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 6,
+     "alpha": 0.9,
+     "offset": [
+      0,
+      2
+     ],
+     "spread": 3
+    },
+    "max_words": 8,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "A04",
+    "label": "A04 Inter small plain",
+    "font": "Inter.ttf",
+    "hl_color": "#EDE6D6",
+    "hl_colors": [
+     "#EDE6D6"
+    ]
+   },
+   {
+    "weight": "Medium",
+    "size": 42,
+    "uppercase": false,
+    "color": "#F4F1EA",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 6,
+     "alpha": 0.9,
+     "offset": [
+      0,
+      2
+     ],
+     "spread": 3
+    },
+    "max_words": 8,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "A05",
+    "label": "A05 SpaceGrotesk small plain",
+    "font": "SpaceGrotesk.ttf",
+    "hl_color": "#F4F1EA",
+    "hl_colors": [
+     "#F4F1EA"
+    ]
+   },
+   {
+    "weight": "SemiBold",
+    "size": 42,
+    "uppercase": false,
+    "color": "#EDE6D6",
+    "hl_box": null,
+    "dim_future": false,
+    "box": null,
+    "stroke": 0,
+    "stroke_color": "#000000",
+    "soft_shadow": {
+     "blur": 6,
+     "alpha": 0.9,
+     "offset": [
+      0,
+      2
+     ],
+     "spread": 3
+    },
+    "max_words": 8,
+    "box_w": 0.8,
+    "pos": "bottom",
+    "name": "A06",
+    "label": "A06 FiraSans-SemiBold small plain",
+    "font": "FiraSans-SemiBold.ttf",
+    "hl_color": "#EDE6D6",
+    "hl_colors": [
+     "#EDE6D6"
+    ]
+   }
+  ],
+  "frame_sets": [
+   {
+    "name": "archive_prints",
+    "styles": [
+     "taped",
+     "stack",
+     "clean",
+     "film"
+    ]
+   },
+   {
+    "name": "desk_prints",
+    "styles": [
+     "stack",
+     "polaroid",
+     "taped",
+     "clean"
+    ]
+   },
+   {
+    "name": "film_strip",
+    "styles": [
+     "film",
+     "outline",
+     "clean",
+     "taped"
+    ]
+   }
+  ],
+  "text_sets": [
+   {
+    "name": "editorial",
+    "effects": [
+     "word_stagger",
+     "mask_rise",
+     "underline_draw",
+     "big_small",
+     "tracking_in",
+     "bar_reveal"
+    ]
+   },
+   {
+    "name": "cinematic",
+    "effects": [
+     "tracking_in",
+     "glow_type",
+     "mask_rise",
+     "word_stagger",
+     "outline_stack",
+     "highlight"
+    ]
+   }
+  ],
+  "type_pairs": [
+   {
+    "name": "editorial",
+    "accent_font": "InstrumentSerif-Italic.ttf",
+    "accent_weight": null,
+    "accent_k": 1.12,
+    "accent_case": "lower",
+    "body_font": "Inter.ttf",
+    "body_weight": "SemiBold"
+   },
+   {
+    "name": "classic",
+    "accent_font": "PlayfairDisplay-Italic.ttf",
+    "accent_weight": "SemiBold Italic",
+    "accent_k": 1.0,
+    "accent_case": "as_is",
+    "body_font": "Inter.ttf",
+    "body_weight": "Medium"
+   }
+  ]
+ },
+ "max_plain_s": 20,
+ "watermark": {
+  "pos": "bottom_right",
+  "width": 200,
+  "alpha": 0.8,
+  "margin": 36
+ },
+ "library_ban": [
+  "woman",
+  "women",
+  "man",
+  "men",
+  "girl",
+  "boy",
+  "person",
+  "people",
+  "child",
+  "kid",
+  "baby",
+  "face",
+  "portrait",
+  "selfie",
+  "couple",
+  "family",
+  "wedding",
+  "indian",
+  "santa",
+  "christmas",
+  "city",
+  "skyline",
+  "urban",
+  "car",
+  "drive",
+  "traffic",
+  "highway",
+  "plane",
+  "airport",
+  "rocket",
+  "drone",
+  "phone",
+  "smartphone",
+  "laptop",
+  "computer",
+  "screen",
+  "office",
+  "welder",
+  "welding",
+  "grinder",
+  "kitchen",
+  "modern",
+  "neon",
+  "sparkler",
+  "firework",
+  "tourist",
+  "mask",
+  "plastic",
+  "atlanta",
+  "massage",
+  "leg",
+  "spa",
+  "soap",
+  "bubble",
+  "busy",
+  "guitar",
+  "guitarist",
+  "hummingbird",
+  "yoga",
+  "shop",
+  "store",
+  "bus",
+  "train",
+  "abstract",
+  "liquid",
+  "coffee",
+  "dog",
+  "cat",
+  "chicago",
+  "arrow",
+  "paint",
+  "colored",
+  "mixing",
+  "hope",
+  "word",
+  "words",
+  "written",
+  "text",
+  "sign",
+  "bangle",
+  "bangles",
+  "jewelry",
+  "lunar",
+  "moon surface",
+  "grandparent",
+  "grandchildren",
+  "grandfather",
+  "grandmother",
+  "street",
+  "led",
+  "crypto",
+  "logo",
+  "keyboard",
+  "airplane",
+  "pumpjack",
+  "figure",
+  "figures",
+  "silhouetted",
+  "stamping",
+  "instruction",
+  "istanbul",
+  "park"
+ ],
+ "thumbnail": {
+  "font": "BebasNeue-Regular.ttf",
+  "color": "#F2EEE6",
+  "accent": "#C9A86A",
+  "side": "left",
+  "shade": 0.62,
+  "lines": 3,
+  "upper": true,
+  "prompt": "FIRST CHOICE: a real public-domain photo of Albert Einstein (Wikimedia Commons public domain or Library of Congress 'No known restrictions') placed on the RIGHT half, black and white, dark grade; if none fits, a 1900s-1950s archive-look picture of the story's object (a letter, a file, a jar, a hospital window) on the RIGHT half, the LEFT half calm and dark for big text, never an AI face, no text, no letters"
+ }
+}
